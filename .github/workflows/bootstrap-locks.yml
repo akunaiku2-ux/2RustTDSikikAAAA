@@ -80,6 +80,9 @@ jobs:
 
           path = pathlib.Path(sys.argv[1])
           text = path.read_text()
+          # Match on local names only: the document lives in the Gradle
+          # namespace, so attribute values are plain strings here.
+          has_aapt2 = 'name="aapt2"' in text
           block = ['      <component group="com.android.tools.build" name="aapt2" version="9.5.3-16666295">']
           for name, digest in sums:
               block.append(f'         <artifact name="{name}">')
@@ -87,8 +90,10 @@ jobs:
               block.append("         </artifact>")
           block.append("      </component>")
           entry = "\n".join(block)
-          if 'name="aapt2" version="9.5.3-16666295"' not in text:
+          if not has_aapt2:
               marker = '      <component group="com.android.tools.build" name="aapt2-proto"'
+              if marker not in text:
+                  raise SystemExit("aapt2-proto marker not found; cannot insert aapt2")
               text = text.replace(marker, entry + "\n" + marker)
               path.write_text(text)
               print("added aapt2 component")
