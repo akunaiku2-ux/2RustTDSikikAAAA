@@ -40,6 +40,15 @@ jobs:
         run: |
           set -o pipefail
           gradle wrapper --gradle-version 9.9.3 --distribution-type bin 2>&1 | tee "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Host cdylib for bindings
+        run: cargo build -p tg-ffi --locked 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Generate Kotlin bindings
+        run: |
+          cargo run -p uniffi-bindgen -- generate \
+            target/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Gradle verification metadata
         working-directory: android
         env:
