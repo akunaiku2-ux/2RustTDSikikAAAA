@@ -38,8 +38,17 @@ phases land.
 - `docs/SYNC_SPEC.md`, `docs/ENCRYPTION_SPEC.md`, `docs/rea/*` written
 - Rust tests total 23; Kotlin JVM tests 4
 
-Still to spike in F2: SP-3 streaming ranges, SP-4 encryption envelope (format
-is specified; round-trip code not yet written).
+**F2 spikes: SP-4 encryption envelope DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49033488092
+- Run ID: `49033488092`, commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+- `crates/tg-crypto` — 16 tests, chunked XChaCha20-Poly1305 envelope, header MAC,
+  single-chunk seek, tamper detection; 10.56 s test time
+- Rust tests total 39; Kotlin JVM tests 4
+
+Still to spike in F2: SP-3 streaming HTTP ranges (behaviour specified in
+`docs/SYNC_SPEC.md` §7 and the envelope supports seek; no code yet).
 
 ## Phase checklist
 
