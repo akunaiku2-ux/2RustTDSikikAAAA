@@ -15,7 +15,18 @@ class FormatTest {
     }
 
     @Test
-    fun bytes_cap_at_terabytes() {
-        assertEquals("8.0 PB", Format.bytes(Long.MAX_VALUE))
+    fun bytes_scale_to_gigabytes() {
+        assertEquals("1.0 GB", Format.bytes(1L shl 30))
+    }
+
+    @Test
+    fun bytes_scale_to_terabytes() {
+        assertEquals("1.0 TB", Format.bytes(1L shl 40))
+    }
+
+    @Test
+    fun bytes_scale_to_petabytes() {
+        // Long.MAX_VALUE = 2^63-1 bytes = 8 EiB - 1 B = 8192 PiB - 1 B.
+        assertEquals("8192.0 PB", Format.bytes(Long.MAX_VALUE))
     }
 }
