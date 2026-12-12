@@ -21,13 +21,16 @@ pub struct BotId(pub i64);
 /// an upload queue and a download queue do not share a position.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Operation {
+    /// The bot will upload parts.
     Upload,
+    /// The bot will download parts.
     Download,
 }
 
 /// A bot that may be eligible for work.
 #[derive(Debug, Clone, Copy)]
 pub struct Bot {
+    /// Stable bot identifier.
     pub id: BotId,
     /// Whether this bot may serve uploads.
     pub upload_eligible: bool,
@@ -46,20 +49,23 @@ impl Bot {
 
 /// Live connection counts per bot, keyed by bot id.
 #[derive(Debug, Default)]
-struct Load {
+pub struct Load {
     connections: HashMap<BotId, u32>,
 }
 
 impl Load {
-    fn count(&self, id: BotId) -> u32 {
+    /// Connections currently reserved on `id`.
+    pub fn count(&self, id: BotId) -> u32 {
         self.connections.get(&id).copied().unwrap_or(0)
     }
 
-    fn reserve(&mut self, id: BotId, connections: u32) {
+    /// Reserve `connections` on `id`.
+    pub fn reserve(&mut self, id: BotId, connections: u32) {
         *self.connections.entry(id).or_insert(0) += connections;
     }
 
-    fn release(&mut self, id: BotId, connections: u32) {
+    /// Release a reservation, never going below zero.
+    pub fn release(&mut self, id: BotId, connections: u32) {
         let remaining = self.connections.get(&id).copied().unwrap_or(0);
         let remaining = remaining.saturating_sub(connections);
         if remaining == 0 {
@@ -73,7 +79,9 @@ impl Load {
 /// The chosen bot plus the reservation that must later be released.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Lease {
+    /// The bot that will serve the work.
     pub bot: BotId,
+    /// Connections reserved; release the same amount.
     pub connections: u32,
 }
 
@@ -82,8 +90,8 @@ pub struct Lease {
 /// `rotation` is the caller's per-(user, operation) counter. Ties are broken by
 /// starting the scan at `rotation % candidates.len()`, which spreads work across
 /// equally loaded bots without any extra state.
-pub fn select<'a>(
-    bots: &'a [Bot],
+pub fn select(
+    bots: &[Bot],
     operation: Operation,
     rotation: u64,
     connections: u32,
@@ -117,6 +125,7 @@ pub struct BotPool {
 }
 
 impl BotPool {
+    /// An empty pool.
     pub fn new() -> Self {
         Self::default()
     }

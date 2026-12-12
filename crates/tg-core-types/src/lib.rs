@@ -23,10 +23,12 @@ impl ByteSize {
     /// constant is the conservative planning value.
     pub const MAX_PART: u64 = 1_900_000_000;
 
+    /// Wraps a byte count.
     pub const fn new(value: u64) -> Self {
         Self(value)
     }
 
+    /// The byte count.
     pub const fn get(self) -> u64 {
         self.0
     }
