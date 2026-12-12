@@ -161,7 +161,7 @@ pub fn seal_with_chunk_size(
         let aad = chunk_aad(FORMAT_VERSION, &file_uuid, index);
         let record = cipher
             .encrypt(
-                XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
+                &XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                 Payload {
                     msg: &plaintext[start..end],
                     aad: &aad,
@@ -197,7 +197,7 @@ pub fn open(envelope: &[u8], key: &Key) -> Result<Vec<u8>, CryptoError> {
         let aad = chunk_aad(header.format_version, &header.file_uuid, index);
         let plain = cipher
             .decrypt(
-                XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
+                &XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                 Payload {
                     msg: &body[offset..offset + record_len],
                     aad: &aad,
@@ -243,7 +243,7 @@ pub fn open_chunk(envelope: &[u8], key: &Key, index: u64) -> Result<Vec<u8>, Cry
             let aad = chunk_aad(header.format_version, &header.file_uuid, index);
             return cipher
                 .decrypt(
-                    XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
+                    &XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                     Payload {
                         msg: &body[offset..offset + record_len],
                         aad: &aad,
