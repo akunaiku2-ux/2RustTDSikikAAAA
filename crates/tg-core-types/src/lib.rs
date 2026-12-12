@@ -38,14 +38,14 @@ impl fmt::Display for ByteSize {
     }
 }
 
+const _: () = assert!(
+    ByteSize::MAX_PART < 2_000_000_000,
+    "part size must stay below the Telegram 2 GB object limit",
+);
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn max_part_stays_below_telegram_object_limit() {
-        assert!(ByteSize::MAX_PART < 2_000_000_000);
-    }
 
     #[test]
     fn display_prints_plain_number() {
