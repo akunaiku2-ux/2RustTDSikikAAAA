@@ -2,6 +2,7 @@
 resolver = "2"
 members = [
     "crates/tg-core-types",
+    "crates/tg-core-keys",
     "crates/tg-crypto",
     "crates/tg-ffi",
     "crates/tg-pool",
@@ -17,6 +18,7 @@ repository = "https://github.com/akunaiku2-ux/2RustTDSikikAAAA"
 
 [workspace.dependencies]
 tg-core-types = { path = "crates/tg-core-types", version = "0.1.0" }
+tg-core-keys = { path = "crates/tg-core-keys", version = "0.1.0" }
 tg-crypto = { path = "crates/tg-crypto", version = "0.1.0" }
 tg-pool = { path = "crates/tg-pool", version = "0.1.0" }
 tg-sync = { path = "crates/tg-sync", version = "0.1.0" }
