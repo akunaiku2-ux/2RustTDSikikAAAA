@@ -15,9 +15,12 @@ use uniffi::export;
 /// Human-readable application name shown in the UI and About screen.
 pub const APP_NAME: &str = "TG Cloud";
 
+/// Static facts about the build, shown in the UI and the About screen.
 #[derive(uniffi::Record)]
 pub struct AppInfo {
+    /// Human-readable application name.
     pub name: String,
+    /// Version from `CARGO_PKG_VERSION`.
     pub version: String,
     /// Largest upload part the core will plan for, in bytes.
     pub max_part_bytes: i64,
