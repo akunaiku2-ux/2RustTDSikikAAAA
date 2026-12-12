@@ -31,6 +31,10 @@ jobs:
       - uses: ./.github/actions/android-toolchain
       - name: Cargo lockfile
         run: cargo generate-lockfile
+      - name: Drop stale verification metadata
+        working-directory: android
+        run: rm -f gradle/verification-metadata.xml
+
       - name: Gradle wrapper
         working-directory: android
         run: |
