@@ -27,11 +27,25 @@ Last updated: 2026-12-12.
 `docs/LIMITATIONS.md` still describe the F0 skeleton only and must be updated as
 phases land.
 
+## F2 spikes: SP-1 and SP-2 DONE
+
+**Evidence (BUKTI):**
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49027005984
+- Run ID: `49027005984`, commit `8acfff3e5a17c5c17611d982ab1605d58b4db665`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+- `crates/tg-pool` — 8 tests, least-loaded bot selection with round-robin ties
+- `crates/tg-sync` — 13 tests, three-way planner, 8 statuses, mass-delete guard
+- `docs/SYNC_SPEC.md`, `docs/ENCRYPTION_SPEC.md`, `docs/rea/*` written
+- Rust tests total 23; Kotlin JVM tests 4
+
+Still to spike in F2: SP-3 streaming ranges, SP-4 encryption envelope (format
+is specified; round-trip code not yet written).
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
-- [ ] F2 spikes (bot pool / flood, sync_state, streaming, encryption envelope)
+- [x] F2 SP-1 bot pool, SP-2 sync planner (SP-3/SP-4 pending)
 - [ ] F3 core crates
 - [ ] F4 UI
 - [ ] F5 device measurements

@@ -1,26 +1,38 @@
-# Coverage
+# COVERAGE
 
-Honest record of what was actually read and how deeply.
+Last updated: 2026-12-12 (F2 spikes SP-1 and SP-2).
 
-## Capability coverage
+## Rust unit tests (JVM-side tests are in the Android section)
 
-See `docs/AGENT_CAPABILITIES.md`.
+Run: `cargo test --workspace --locked` in CI `verify`.
 
-## Reference repositories (F1)
+| Crate | Tests | What they cover |
+| --- | --- | --- |
+| `tg-core-types` | 2 | `ByteSize` display, default zero |
+| `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
+| `tg-sync` | 13 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved |
+| `tg-ffi` | 0 | UniFFI bridge only; exercised through the Android UI |
+| **total** | **23** | |
 
-| Repository | Cloned | Commit | Read depth | Notes |
-| --- | --- | --- | --- | --- |
-| `tgdrive/teldrive` | yes (local, sparse) | `49b58a66829fd987433ce75fb72fa471612b8278` | not yet analysed | F1 |
-| `Mahmud0808/TeleDrive` | no | — | — | F1 |
-| `daveragos/telegrive` | no | — | — | F1 |
-| `AKS-Labs/CloudGallery` | no | — | — | F1 |
-| `caamer20/Telegram-Drive` | no | — | — | F1 |
+## Kotlin JVM tests
 
-## Code coverage
+| Test | Count | Covers |
+| --- | --- | --- |
+| `FormatTest` | 4 | byte formatting at B/KB/MB/GB/TB/PB boundaries |
 
-| Crate / module | Unit tests | Property tests | Integration | Level |
-| --- | --- | --- | --- | --- |
-| `tg-core-types` | yes | — | — | `[HOST]` |
-| `tg-ffi` | compiles, no unit tests yet | — | — | `[LINTAS-TARGET]` |
+Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
-Gaps are recorded here rather than papered over with assumptions.
+## Not covered yet
+
+- No test talks to Telegram. All Telegram behaviour is
+  [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
+- No encryption round-trip test (F2 SP-4 not implemented).
+- No streaming/range test (F2 SP-3 not implemented).
+- No multi-bot pool with real connections (only the pure policy is tested).
+- No database/DAO tests (Room/SQLite not yet wired).
+
+## Evidence
+
+- Run `49027005984` (commit `8acfff3e5a17c5c17611d982ab1605d58b4db665`),
+  conclusion `success`: `tg-pool` 8/8, `tg-sync` 13/13, `tg-core-types` 2/2.
+  Log: `reports/49027005984.md`.
