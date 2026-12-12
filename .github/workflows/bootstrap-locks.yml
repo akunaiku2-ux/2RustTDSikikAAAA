@@ -33,10 +33,14 @@ jobs:
         run: cargo generate-lockfile
       - name: Gradle wrapper
         working-directory: android
-        run: gradle wrapper --gradle-version 9.9.3 --distribution-type bin
+        run: |
+          set -o pipefail
+          gradle wrapper --gradle-version 9.9.3 --distribution-type bin 2>&1 | tee "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Gradle verification metadata
         working-directory: android
-        run: gradle --write-verification-metadata sha256
+        run: |
+          set -o pipefail
+          gradle --write-verification-metadata sha256 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Commit lockfiles
         run: |
           set -euo pipefail
@@ -48,4 +52,15 @@ jobs:
             exit 0
           fi
           git commit -m "chore: refresh lockfiles [skip ci]"
+          git push
+      - name: Commit log on failure
+        if: failure()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p reports
+          cp bootstrap.log "reports/bootstrap-${{ github.run_id }}.md"
+          git add -f "reports/bootstrap-${{ github.run_id }}.md"
+          git commit -m "ci: bootstrap log ${{ github.run_id }} [skip ci]"
           git push
