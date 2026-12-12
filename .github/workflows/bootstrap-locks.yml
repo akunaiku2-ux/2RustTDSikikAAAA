@@ -29,6 +29,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - uses: ./.github/actions/android-toolchain
+        with:
+          disable-gradle-cache: "true"
       - name: Cargo lockfile
         run: cargo generate-lockfile
       - name: Drop stale verification metadata

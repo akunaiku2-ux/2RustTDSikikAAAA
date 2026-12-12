@@ -3,6 +3,15 @@ description: >-
   Installs the JDK, Android SDK/NDK, the Rust Android target, cargo-ndk and
   Gradle. Shared by every CI job that builds Rust or Kotlin.
 
+inputs:
+  disable-gradle-cache:
+    description: >-
+      Disable the Gradle cache so --write-verification-metadata and the build
+      resolve against the same downloaded artifacts. A shared warm cache hides
+      metadata that only a real build resolves (AGP detached configurations).
+    required: false
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -45,3 +54,4 @@ runs:
       with:
         gradle-version: 9.9.3
         cache-provider: basic
+        cache-disabled: ${{ inputs.disable-gradle-cache }}
