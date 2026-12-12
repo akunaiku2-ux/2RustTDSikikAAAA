@@ -50,7 +50,12 @@ jobs:
         run: |
           set -euo pipefail
           rm -f gradle/verification-metadata.xml
-          gradle --write-verification-metadata sha256 help :app:dependencies 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+          # Resolve every configuration the real build touches, including
+          # AGP's detached configurations (aapt2) that only appear when a task
+          # actually runs. A bare `help` under-records them.
+          gradle --write-verification-metadata sha256 \
+            :app:assembleDebug :app:testDebugUnitTest :app:lintDebug 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Commit lockfiles
         run: |
           set -euo pipefail
