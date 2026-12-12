@@ -17,7 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import app.tgcloud.drive.ui.theme.TGCloudTheme
-import app.tgcloud.drive.util.bytes
+import app.tgcloud.drive.util.Format
 import uniffi.tg_ffi.add
 import uniffi.tg_ffi.appInfo
 
@@ -52,7 +52,7 @@ private fun Home() {
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
-                text = "Max upload part: ${bytes(info.maxPartBytes)}",
+                text = "Max upload part: ${Format.bytes(info.maxPartBytes)}",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Text(

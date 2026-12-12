@@ -81,6 +81,17 @@ jobs:
         run: |
           set -o pipefail
           cargo check --workspace --locked --target aarch64-linux-android 2>&1 | tee "$CI_LOG_DIR/check-android.log"
+      - name: Host cdylib for bindings
+        run: |
+          set -o pipefail
+          cargo build -p tg-ffi --locked 2>&1 | tee "$CI_LOG_DIR/host-build.log"
+      - name: Generate Kotlin bindings
+        run: |
+          set -o pipefail
+          cargo run -p uniffi-bindgen -- generate \
+            target/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 | tee "$CI_LOG_DIR/uniffi.log"
       - name: Kotlin JVM unit tests
         run: |
           set -o pipefail
