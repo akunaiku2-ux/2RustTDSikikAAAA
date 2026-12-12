@@ -8,8 +8,8 @@ Last updated: 2026-12-12 (F0).
 | --- | --- | --- |
 | Repo skeleton (Rust workspace + Android app + docs) | done | commit `c5efa92` |
 | UniFFI bridge `tg-ffi` → Kotlin | written, pending CI | `crates/tg-ffi`, `android/app` |
-| CI `ci.yml` (verify, supply-chain, android-debug, apk-verify, report) | written, first run in progress | run `49009882864` |
-| `bootstrap-locks.yml` | written, first run in progress | run `490098828780` |
+| CI `ci.yml` (verify, supply-chain, android-debug, apk-verify, report) | iterating to green | latest run `49011314454` |
+| `bootstrap-locks.yml` | iterating to green | run `49009882780` failed at Gradle wrapper (log capture added) |
 | Empty arm64-v8a debug APK from CI | pending | — |
 | docs (capabilities, setup, signing, toolchain, build, architecture) | in progress | this file |
 

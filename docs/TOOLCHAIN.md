@@ -8,7 +8,7 @@ and `docs.rs` are not reachable from the sandbox.
 | Rust | stable (channel pinned by `rust-toolchain.toml`) | `dtolnay/rust-toolchain` @ `e3de266d830a87de7ef0d2a8fd0427848d6e58f1` |
 | Android Gradle Plugin | 9.5.3 | developer.android.com latest updates (2026-12-07) |
 | Gradle | 9.9.3 | developer.android.com latest updates |
-| Kotlin | 2.4.21 | developer.android.com latest updates |
+| Kotlin | 2.4.21 (AGP 9 built-in; `org.jetbrains.kotlin.android` must NOT be applied) | developer.android.com AGP 9 release notes |
 | Compose BOM | 2026.12.00 | developer.android.com BOM page (2026-12-04) |
 | Material 3 | 1.5.0 (via BOM) | developer.android.com |
 | compileSdk | 37.1 | required by Compose 1.13.1 |

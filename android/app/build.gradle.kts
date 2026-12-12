@@ -1,6 +1,5 @@
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
 }
 
@@ -70,7 +69,8 @@ android {
 
     sourceSets {
         getByName("main") {
-            kotlin.srcDir(layout.buildDirectory.dir("generated/uniffi/kotlin"))
+            // Built-in Kotlin (AGP 9) only supports android.sourceSets.
+            kotlin.directories += file("build/generated/uniffi/kotlin")
         }
     }
 }

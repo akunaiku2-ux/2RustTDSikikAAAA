@@ -19,7 +19,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        sdkmanager --install "platforms;android-37.1" "platform-tools" "ndk;27.2.12479018"
+        sdkmanager --install "platforms;android-37.1" "platform-tools" "ndk;28.2.13676358"
 
     - name: Rust toolchain
       uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1  # stable
