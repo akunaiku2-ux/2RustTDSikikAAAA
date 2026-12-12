@@ -149,8 +149,8 @@ pub fn seal_with_chunk_size(
     header.extend_from_slice(&mac.finalize());
     debug_assert_eq!(header.len(), HEADER_LEN);
 
-    let cipher = XChaCha20Poly1305::new_from_slice(key.as_slice())
-        .map_err(|_| CryptoError::KeyLength)?;
+    let cipher =
+        XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| CryptoError::KeyLength)?;
 
     let mut out = header;
     let total = plaintext.len().div_ceil(chunk_size as usize) as u64;
@@ -176,8 +176,8 @@ pub fn seal_with_chunk_size(
 /// Decrypts a whole envelope.
 pub fn open(envelope: &[u8], key: &Key) -> Result<Vec<u8>, CryptoError> {
     let header = parse_header(envelope)?;
-    let cipher = XChaCha20Poly1305::new_from_slice(key.as_slice())
-        .map_err(|_| CryptoError::KeyLength)?;
+    let cipher =
+        XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| CryptoError::KeyLength)?;
     let mut out = Vec::with_capacity(header.plaintext_len as usize);
     let body = &envelope[HEADER_LEN..];
     let mut offset = 0usize;
@@ -237,8 +237,8 @@ pub fn open_chunk(envelope: &[u8], key: &Key, index: u64) -> Result<Vec<u8>, Cry
             return Err(CryptoError::Truncated);
         }
         if current == index {
-            let cipher =
-                XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| CryptoError::KeyLength)?;
+            let cipher = XChaCha20Poly1305::new_from_slice(key.as_slice())
+                .map_err(|_| CryptoError::KeyLength)?;
             let nonce = chunk_nonce(&header.nonce_prefix, index);
             let aad = chunk_aad(header.format_version, &header.file_uuid, index);
             return cipher
@@ -294,12 +294,7 @@ fn parse_header(envelope: &[u8]) -> Result<Header, CryptoError> {
 
     let mut file_uuid = [0u8; 16];
     file_uuid.copy_from_slice(&envelope[8..24]);
-    let chunk_size = u32::from_le_bytes([
-        envelope[26],
-        envelope[27],
-        envelope[28],
-        envelope[29],
-    ]);
+    let chunk_size = u32::from_le_bytes([envelope[26], envelope[27], envelope[28], envelope[29]]);
     if chunk_size == 0 {
         return Err(CryptoError::BadChunkSize);
     }
@@ -422,10 +417,7 @@ mod tests {
     #[test]
     fn truncated_header_is_rejected() {
         let key = key();
-        assert_eq!(
-            open(&[0u8; 10], &key),
-            Err(CryptoError::Truncated)
-        );
+        assert_eq!(open(&[0u8; 10], &key), Err(CryptoError::Truncated));
     }
 
     #[test]
@@ -471,10 +463,7 @@ mod tests {
 
     #[test]
     fn wrong_key_length_is_rejected() {
-        assert_eq!(
-            Key::from_bytes(&[0u8; 16]),
-            Err(CryptoError::KeyLength)
-        );
+        assert_eq!(Key::from_bytes(&[0u8; 16]), Err(CryptoError::KeyLength));
     }
 
     #[test]
