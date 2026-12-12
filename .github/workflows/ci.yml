@@ -267,7 +267,10 @@ jobs:
           path: ci-logs
           merge-multiple: false
       - name: Build report
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p reports
           REPORT="reports/${{ github.run_id }}.md"
           {
@@ -281,14 +284,21 @@ jobs:
             echo "- android-debug: ${{ needs.android-debug.result }}"
             echo "- apk-verify: ${{ needs.apk-verify.result }}"
             echo
-            for log in ci-logs/*; do
+            echo "## Failing steps"
+            echo '```'
+            gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
+              --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") |
+                     "## \(.name)", ([.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "  - \(.name)"] | .[])' || true
+            echo '```'
+            echo
+            while IFS= read -r log; do
               [ -f "$log" ] || continue
-              echo "## $(basename "$log")"
+              echo "## ${log#ci-logs/}"
               echo '```'
-              tail -n 120 "$log"
+              tail -n 200 "$log"
               echo '```'
               echo
-            done
+            done < <(find ci-logs -type f 2>/dev/null | sort)
           } > "$REPORT"
           cp "$REPORT" ci-report.md
       - name: Upload report artifact

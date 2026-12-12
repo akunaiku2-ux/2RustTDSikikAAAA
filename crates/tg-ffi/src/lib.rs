@@ -38,12 +38,13 @@ fn add(a: i64, b: i64) -> i64 {
 }
 
 /// Part size the planner would choose for a file of `file_size` bytes.
+///
+/// Small files fit in a single part; larger ones use the maximum part that
+/// stays below Telegram's 2 GB object limit.
 #[export]
 fn part_size_for(file_size: i64) -> i64 {
-    if file_size <= 0 {
-        return ByteSize::MAX_PART as i64;
-    }
-    ByteSize::MAX_PART as i64
+    let size = file_size.max(0) as u64;
+    ByteSize::MAX_PART.min(size) as i64
 }
 
 uniffi::setup_scaffolding!();
