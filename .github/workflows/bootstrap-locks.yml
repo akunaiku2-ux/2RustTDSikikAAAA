@@ -62,12 +62,42 @@ jobs:
           # 1) Record the classpath + buildscript metadata from a cold cache.
           gradle --write-verification-metadata sha256 help 2>&1 \
             | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
-          # 2) Build the real tasks so AGP downloads its own artifacts (aapt2,
-          #    build-tools) into this cold cache.
-          gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug 2>&1 \
+          # 2) AGP resolves aapt2 through a *detached* configuration, which
+          #    --write-verification-metadata never sees. Fetch the two published
+          #    artifacts directly and record their real SHA-256 values.
+          python3 - "$PWD/gradle/verification-metadata.xml" <<'PY' 2>&1 \
             | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
-          # 3) Record AGP's own resolved artifacts now that they are cached.
-          gradle --write-verification-metadata sha256 help 2>&1 \
+          import hashlib, re, sys, urllib.request, pathlib
+
+          base = "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/9.5.3-16666295"
+          names = ["aapt2-9.5.3-16666295.pom", "aapt2-9.5.3-16666295-linux.jar"]
+          sums = []
+          for name in names:
+              with urllib.request.urlopen(f"{base}/{name}", timeout=120) as r:
+                  digest = hashlib.sha256(r.read()).hexdigest()
+              sums.append((name, digest))
+              print(f"aapt2 {name} sha256={digest}")
+
+          path = pathlib.Path(sys.argv[1])
+          text = path.read_text()
+          block = ['      <component group="com.android.tools.build" name="aapt2" version="9.5.3-16666295">']
+          for name, digest in sums:
+              block.append(f'         <artifact name="{name}">')
+              block.append(f'            <sha256 value="{digest}" origin="Published sha256, fetched from dl.google.com"/>')
+              block.append("         </artifact>")
+          block.append("      </component>")
+          entry = "\n".join(block)
+          if 'name="aapt2" version="9.5.3-16666295"' not in text:
+              marker = '      <component group="com.android.tools.build" name="aapt2-proto"'
+              text = text.replace(marker, entry + "\n" + marker)
+              path.write_text(text)
+              print("added aapt2 component")
+          else:
+              print("aapt2 component already present")
+          PY
+          # 3) Build the real tasks from a cold cache so anything still missing
+          #    surfaces here instead of in CI.
+          gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug 2>&1 \
             | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Commit lockfiles
         run: |
