@@ -210,24 +210,22 @@ pub fn plan(snapshot: &Snapshot, policy: &Policy) -> Result<Plan, PlanError> {
     }
     // Uploads before downloads, deletes last: a rename is delete + upload, so
     // the delete must not free the name before the new file lands.
+    let mut remaining = Vec::new();
     for action in actions {
         match action {
             Action::Upload { .. } | Action::Resolve { .. } => ordered.push(action),
-            _ => {}
+            other => remaining.push(other),
         }
     }
-    for action in actions {
+    let mut deletes = Vec::new();
+    for action in remaining {
         match action {
             Action::Download { .. } => ordered.push(action),
-            _ => {}
+            other => deletes.push(other),
         }
     }
-    for action in actions {
-        match action {
-            Action::DeleteRemote { .. } => ordered.push(action),
-            _ => {}
-        }
-    }
+    // Anything left is a delete; it runs last.
+    ordered.extend(deletes);
 
     Ok(Plan {
         status,
