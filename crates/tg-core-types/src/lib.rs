@@ -236,7 +236,10 @@ mod range_tests {
     #[test]
     fn malformed_header_falls_back_to_full() {
         assert_eq!(select_range(Some("nonsense"), 100), RangeSelection::Full);
-        assert_eq!(select_range(Some("bytes=abc-def"), 100), RangeSelection::Full);
+        assert_eq!(
+            select_range(Some("bytes=abc-def"), 100),
+            RangeSelection::Full
+        );
     }
 
     #[test]
