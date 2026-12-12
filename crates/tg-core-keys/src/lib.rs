@@ -138,7 +138,8 @@ pub fn random_salt() -> [u8; SALT_LEN] {
 pub fn derive_purpose(master: &[u8], domain: &[u8]) -> Result<DerivedKey, KeyError> {
     let hk = Hkdf::<Sha256>::new(None, master);
     let mut out = [0u8; KEY_LEN];
-    hk.expand(domain, &mut out).map_err(|_| KeyError::DerivedLength)?;
+    hk.expand(domain, &mut out)
+        .map_err(|_| KeyError::DerivedLength)?;
     DerivedKey::from_bytes(&out)
 }
 
@@ -169,8 +170,8 @@ pub fn wrap_key(file_key: &DerivedKey, content: &DerivedKey) -> Result<Vec<u8>, 
 
     let mut nonce = [0u8; NONCE_LEN];
     rand::rng().fill_bytes(&mut nonce);
-    let cipher =
-        XChaCha20Poly1305::new_from_slice(content.as_slice()).map_err(|_| KeyError::DerivedLength)?;
+    let cipher = XChaCha20Poly1305::new_from_slice(content.as_slice())
+        .map_err(|_| KeyError::DerivedLength)?;
     let record = cipher
         .encrypt(
             &XNonce::try_from(nonce.as_slice()).map_err(|_| KeyError::DerivedLength)?,
@@ -207,8 +208,8 @@ pub fn unwrap_key(blob: &[u8], content: &DerivedKey) -> Result<DerivedKey, KeyEr
     }
     let nonce = &blob[2..2 + NONCE_LEN];
     let record = &blob[2 + NONCE_LEN..];
-    let cipher =
-        XChaCha20Poly1305::new_from_slice(content.as_slice()).map_err(|_| KeyError::DerivedLength)?;
+    let cipher = XChaCha20Poly1305::new_from_slice(content.as_slice())
+        .map_err(|_| KeyError::DerivedLength)?;
     let plain = cipher
         .decrypt(
             &XNonce::try_from(nonce).map_err(|_| KeyError::DerivedLength)?,
@@ -223,10 +224,7 @@ pub fn unwrap_key(blob: &[u8], content: &DerivedKey) -> Result<DerivedKey, KeyEr
 /// Layout: `salt(16) || nonce(12) || version(1) || suite(1) || ciphertext(32) || tag(16)`.
 /// The salt is generated fresh on every call, so the same master key and the
 /// same passphrase produce a different blob each time.
-pub fn seal_backup(
-    master: &[u8],
-    passphrase: &[u8],
-) -> Result<Vec<u8>, KeyError> {
+pub fn seal_backup(master: &[u8], passphrase: &[u8]) -> Result<Vec<u8>, KeyError> {
     use chacha20poly1305::aead::Aead;
     use chacha20poly1305::{KeyInit, XChaCha20Poly1305, XNonce};
 
@@ -378,7 +376,10 @@ mod tests {
         let file = random_file_key();
         let mut blob = wrap_key(&file, &content).unwrap();
         blob[0] = 99;
-        assert_eq!(unwrap_key(&blob, &content), Err(KeyError::UnsupportedVersion(99)));
+        assert_eq!(
+            unwrap_key(&blob, &content),
+            Err(KeyError::UnsupportedVersion(99))
+        );
     }
 
     #[test]
@@ -420,7 +421,10 @@ mod tests {
         let mut blob = seal_backup(&m, b"passphrase").unwrap();
         let last = blob.len() - 1;
         blob[last] ^= 0x01;
-        assert_eq!(open_backup(&blob, b"passphrase"), Err(KeyError::Authentication));
+        assert_eq!(
+            open_backup(&blob, b"passphrase"),
+            Err(KeyError::Authentication)
+        );
     }
 
     #[test]
