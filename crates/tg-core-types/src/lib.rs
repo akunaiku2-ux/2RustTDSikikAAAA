@@ -55,7 +55,12 @@ pub enum RangeSelection {
     /// Serve the whole object.
     Full,
     /// Serve `start..=end`.
-    Partial { start: u64, end: u64 },
+    Partial {
+        /// First byte offset, inclusive.
+        start: u64,
+        /// Last byte offset, inclusive.
+        end: u64,
+    },
     /// The range is valid syntax but selects no bytes.
     Unsatisfiable,
 }
