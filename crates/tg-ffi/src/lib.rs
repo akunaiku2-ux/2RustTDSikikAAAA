@@ -3,10 +3,11 @@
 //! Only simple, infallible DTOs and pure functions belong here. Business logic
 //! lives in the core crates; the UI never re-derives state.
 //!
-//! `unsafe_code` is allowed in this crate because UniFFI's generated
-//! scaffolding is unsafe FFI glue. Every other core crate forbids it.
+//! `unsafe_code` is denied in the handwritten code here; the scaffolding that
+//! UniFFI generates for this crate is out of our control. Every other core
+//! crate forbids it outright.
 
-#![allow(unsafe_code)]
+#![deny(unsafe_code)]
 
 use tg_core_types::ByteSize;
 use uniffi::export;

@@ -23,7 +23,8 @@ tg-sync = { path = "crates/tg-sync", version = "0.1.0" }
 uniffi = "0.33.0"
 
 [workspace.lints.rust]
-unsafe_code = "forbid"
+# `forbid` is absolute and cannot be relaxed per crate, so the FFI crate uses
+# `deny` + a local allow instead. Pure crates keep `#![forbid(unsafe_code)]`.
 missing_docs = "warn"
 
 [workspace.lints.clippy]
