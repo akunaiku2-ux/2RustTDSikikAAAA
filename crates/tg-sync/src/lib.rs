@@ -17,8 +17,11 @@ pub type Hash = String;
 /// What a path looks like on one side.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Side {
+    /// Content hash; `None` means the path is absent on this side.
     pub hash: Option<Hash>,
+    /// Size in bytes.
     pub size: u64,
+    /// Last modification time, unix seconds.
     pub modified: u64,
 }
 
@@ -31,7 +34,9 @@ impl Side {
 /// The three-way inputs to a planning pass.
 #[derive(Debug, Clone, Default)]
 pub struct Snapshot {
+    /// Local files, relative to the synced folder.
     pub local: BTreeMap<Path, Side>,
+    /// Files currently in the Telegram channel.
     pub remote: BTreeMap<Path, Side>,
     /// Last synced state per path.
     pub synced: BTreeMap<Path, Side>,
@@ -62,23 +67,43 @@ pub enum Status {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Action {
     /// Create the folder (and its parents) before any file inside it.
-    CreateFolder { path: Path },
+    CreateFolder {
+        /// Folder path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
     /// Upload a local file to Telegram.
-    Upload { path: Path },
+    Upload {
+        /// File path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
     /// Download a remote file.
-    Download { path: Path },
+    Download {
+        /// File path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
     /// Delete the remote file (the local delete won).
-    DeleteRemote { path: Path },
+    DeleteRemote {
+        /// File path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
     /// Remove the local file (the remote delete won).
-    DeleteLocal { path: Path },
+    DeleteLocal {
+        /// File path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
     /// Ask the user; nothing is done automatically.
-    Resolve { path: Path },
+    Resolve {
+        /// Conflicted file path, `/`-separated, relative to the synced folder.
+        path: Path,
+    },
 }
 
 /// A planned pass.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Plan {
+    /// Status of every path the pass looked at.
     pub status: BTreeMap<Path, Status>,
+    /// Work to perform, already ordered.
     pub actions: Vec<Action>,
 }
 
@@ -249,7 +274,13 @@ fn collect_folders(path: &str, out: &mut Vec<Path>) {
 /// Why a plan was refused.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlanError {
-    TooManyDeletions { deletions: usize, limit: usize },
+    /// More paths would be deleted than the policy allows.
+    TooManyDeletions {
+        /// How many paths the planner wanted to delete.
+        deletions: usize,
+        /// The configured limit.
+        limit: usize,
+    },
 }
 
 #[cfg(test)]
