@@ -1,30 +1,70 @@
-# Test report
+# TEST REPORT
 
-Verification levels: `[HOST]`, `[LINTAS-TARGET]`, `[EMULATOR]`,
-`[PERANGKAT NYATA]`, `[BELUM DIVERIFIKASI]`.
+Last updated: 2026-12-12.
 
-## F0 (skeleton)
+## How tests are run
 
-| Area | Level | Evidence |
+Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
+
+- `verify` (CI): `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test --workspace --locked`, `cargo check` for `x86_64-unknown-linux-gnu`
+  and `aarch64-linux-android`, Kotlin `:app:testDebugUnitTest`, `:app:lintDebug`.
+- `android-debug` (CI): `cargo ndk -t arm64-v8a`, UniFFI Kotlin bindings,
+  `assembleDebug`, JVM tests, lint, upload APK.
+- `apk-verify` (CI): ABI check, zipalign, apksigner, secret scan.
+- `rust-supply-chain` (CI): `cargo deny check`, `cargo audit`.
+
+## Latest green run
+
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49033488092
+- Run ID: `49033488092`
+- Commit: `8a39dc82676ccd142257876972d44a38d3d3fdb5`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+
+## Rust results
+
+| Crate | Tests | Result | Time |
+| --- | --- | --- | --- |
+| `tg-core-types` | 2 | ok | 0.00 s |
+| `tg-crypto` | 16 | ok | 10.56 s |
+| `tg-pool` | 8 | ok | 0.00 s |
+| `tg-sync` | 13 | ok | 0.00 s |
+| `tg-ffi` | 0 | ok | — |
+| `uniffi-bindgen` | 0 | ok | — |
+| **total** | **39** | | |
+
+## Kotlin results
+
+| Suite | Tests | Result |
 | --- | --- | --- |
-| Rust unit tests (`cargo test --workspace`) | `[HOST]` | CI `verify` job |
-| `cargo clippy -D warnings` | `[HOST]` | CI `verify` job |
-| `cargo fmt --check` | `[HOST]` | CI `verify` job |
-| `cargo check --target aarch64-unknown-linux-gnu` | `[LINTAS-TARGET]` | CI `verify` job |
-| `cargo check --target aarch64-linux-android` | `[LINTAS-TARGET]` | CI `verify` job |
-| Kotlin JVM unit tests | `[HOST]` | CI `verify` / `android-debug` |
-| Android lint | `[HOST]` | CI `verify` / `android-debug` |
-| arm64-v8a debug APK assembles | `[HOST]` | CI `android-debug` |
-| APK ABI / zipalign / apksigner / secret scan | `[HOST]` | CI `apk-verify` |
-| FFI round-trip on a device | `[BELUM DIVERIFIKASI]` | — |
-| Real Telegram login/upload/download | `[BELUM DIVERIFIKASI]` | needs owner credentials |
+| `FormatTest` | 4 | ok |
+| `:app:lintDebug` | — | BUILD SUCCESSFUL |
 
-## User journey coverage (planned, INTI 21.4)
+## APK verification (run `49020301867`)
 
-`login → choose channel → upload → download → stream → force-stop → restore queue`
-is exercised by the integration suite once `tg-telegram` exists.
+| Check | Result |
+| --- | --- |
+| ABIs present | `arm64-v8a` only |
+| `lib/arm64-v8a/libtg_ffi.so` | 544,864 B |
+| APK size | 14,341,071 B |
+| zipalign | Verification successful |
+| apksigner | Verifies (v2 scheme) |
+| secret scan | no obvious secrets |
 
-## Device tests (planned)
+## Failures found and fixed in this phase
 
-See `docs/DEVICE_TEST_PLAN.md`. Until then every device-level claim is
-`[BELUM DIVERIFIKASI DI PERANGKAT]`.
+| Run | Failure | Fix |
+| --- | --- | --- |
+| `49012365794` | `cargo deny`: `uniffi-bindgen` unlicensed | added `license.workspace = true` |
+| `49012365794` | Kotlin `Unresolved reference 'uniffi'` | generate bindings before Kotlin in `verify`/`android-debug` |
+| `49013224244` | Gradle dependency verification: 6 BOM/`.module` artifacts | regenerate metadata from a cold cache |
+| `49014856862` | same, `aapt2` detached config | fetch published `aapt2` SHA-256 in bootstrap |
+| `49018331174` | `FormatTest` expected `1024.0 TB` | units now reach PB; test asserts real output |
+| `49029884585` | `--locked` refused: lockfile stale | bootstrap runs `cargo generate-lockfile && cargo update --workspace` |
+| `49030608916` | `allow(unsafe_code)` vs workspace `forbid` | `deny` in `tg-ffi`, `forbid` in pure crates |
+
+## Not tested
+
+- Anything against the real Telegram API ([BELUM DIVERIFIKASI DI PERANGKAT]).
+- No instrumented/AndroidTest tests.
+- No fuzzing yet (`fuzz/` not created).

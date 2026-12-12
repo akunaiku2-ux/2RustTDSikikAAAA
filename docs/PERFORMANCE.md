@@ -1,27 +1,38 @@
-# Performance
+# PERFORMANCE
 
-Budgets from INTI 19. All numbers must come from real measurements.
+Last updated: 2026-12-12 (F2). All numbers below are **measured in CI**, not
+estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
-| Metric | Budget | Measured | Level |
-| --- | --- | --- | --- |
-| APK size (arm64-v8a) | < 25–35 MB | — | `[BELUM DIVERIFIKASI]` |
-| `libtg_ffi.so` size | — | — | `[BELUM DIVERIFIKASI]` |
-| CI build time (verify / android-debug) | — | — | measured per run |
-| RAM idle | < ~150 MB | — | `[BELUM DIVERIFIKASI DI PERANGKAT]` |
-| RAM during upload/stream | < ~300 MB | — | `[BELUM DIVERIFIKASI DI PERANGKAT]` |
-| CPU idle | ~0% | — | `[BELUM DIVERIFIKASI DI PERANGKAT]` |
-| Cold start | < 2 s on a mid-range device | — | `[BELUM DIVERIFIKASI DI PERANGKAT]` |
+## Measured (CI, run `49033488092`, commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`)
 
-## Language split
+| Measurement | Value | How |
+| --- | --- | --- |
+| `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 10.56 s | `cargo test --workspace --locked` log, `reports/49033488092.md` |
+| Debug APK size | 14,341,071 B (13.7 MiB) | `apk-verify.log`, run `49020301867` |
+| `lib/arm64-v8a/libtg_ffi.so` | 544,864 B | `unzip -l` in `apk-verify.log` |
+| Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
+| CI total (5 jobs) | ~5–6 min | Actions run timings |
 
-| Language | Files | LOC | Share |
-| --- | --- | --- | --- |
-| Rust | — | — | — |
-| Kotlin | — | — | — |
+The 10.56 s is dominated by the multi-chunk test allocating ~24 MiB and by
+release-mode-vs-debug-mode absence: tests run in debug, so this is an upper bound
+on per-chunk cost, not a throughput figure.
 
-The Rust share is reported honestly; the app is not "100% Rust".
+## Planned (not yet measured)
 
-## Levers if a budget is exceeded
+- Part size 1.9 GB, MTProto chunk 512 KiB → ~3,710 chunks per part.
+- Chunk size 8 MiB for the encrypted envelope [HIPOTESIS].
+- Streaming seek should decrypt exactly one chunk; to be measured in F5.
+- Target: 1080p playback start within 2 s on a mid-range arm64 device
+  [BELUM DIVERIFIKASI DI PERANGKAT].
 
-Strip/LTO/opt-level, `isShrinkResources`, drop unused dependency features, reduce
-concurrent Telegram sessions, defer non-MVP features.
+## Budgets to enforce in F6
+
+| Resource | Budget | Source |
+| --- | --- | --- |
+| APK size | < 25 MiB | plan §measurement |
+| Extra RAM while uploading a 2 GB file | < 150 MiB | plan §measurement |
+| Cold start to list | < 1.5 s | plan §measurement |
+| Background transfer keeps going | yes, foreground service | plan |
+
+Any budget that cannot be met is recorded here with the measurement that
+disproved it, and the design is changed rather than the budget.
