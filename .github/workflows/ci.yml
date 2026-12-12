@@ -320,6 +320,11 @@ jobs:
             exit 0
           fi
           git commit -m "ci: report ${{ github.run_id }} [skip ci]"
-          git push
+          ok=0
+          for _ in 1 2 3; do
+            if git push; then ok=1; break; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          [ "$ok" = 1 ]
       - name: Step summary
         run: cat ci-report.md >> "$GITHUB_STEP_SUMMARY"

@@ -52,7 +52,12 @@ jobs:
             exit 0
           fi
           git commit -m "chore: refresh lockfiles [skip ci]"
-          git push
+          ok=0
+          for _ in 1 2 3; do
+            if git push; then ok=1; break; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          [ "$ok" = 1 ]
       - name: Commit log on failure
         if: failure()
         run: |
@@ -63,4 +68,9 @@ jobs:
           cp bootstrap.log "reports/bootstrap-${{ github.run_id }}.md"
           git add -f "reports/bootstrap-${{ github.run_id }}.md"
           git commit -m "ci: bootstrap log ${{ github.run_id }} [skip ci]"
-          git push
+          ok=0
+          for _ in 1 2 3; do
+            if git push; then ok=1; break; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          [ "$ok" = 1 ]

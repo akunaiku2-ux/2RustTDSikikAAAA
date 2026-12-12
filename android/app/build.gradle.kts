@@ -70,7 +70,7 @@ android {
     sourceSets {
         getByName("main") {
             // Built-in Kotlin (AGP 9) only supports android.sourceSets.
-            kotlin.directories += file("build/generated/uniffi/kotlin")
+            kotlin.directories += "build/generated/uniffi/kotlin"
         }
     }
 }
