@@ -32,7 +32,7 @@ jobs:
         with:
           disable-gradle-cache: "true"
       - name: Cargo lockfile
-        run: cargo generate-lockfile
+        run: cargo generate-lockfile && cargo update --workspace
       - name: Drop stale verification metadata
         working-directory: android
         run: rm -f gradle/verification-metadata.xml
