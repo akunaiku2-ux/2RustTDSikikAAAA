@@ -1,0 +1,311 @@
+name: ci
+
+on:
+  push:
+    branches: [main, dev, "agent/**", "arena/**"]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  changes:
+    name: detect changed paths
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      android: ${{ steps.filter.outputs.android }}
+      rust: ${{ steps.filter.outputs.rust }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad  # v3
+        id: filter
+        with:
+          filters: |
+            android:
+              - "android/**"
+              - "crates/**"
+              - "Cargo.toml"
+              - "Cargo.lock"
+              - ".github/actions/**"
+            rust:
+              - "crates/**"
+              - "Cargo.toml"
+              - "Cargo.lock"
+
+  verify:
+    name: verify (rust + kotlin jvm)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      CI_LOG_DIR: ${{ github.workspace }}/ci-logs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Prepare log dir
+        run: mkdir -p "$CI_LOG_DIR"
+      - name: Ensure lockfile
+        run: test -f Cargo.lock || cargo generate-lockfile
+      - name: Format
+        run: |
+          set -o pipefail
+          cargo fmt --all -- --check 2>&1 | tee "$CI_LOG_DIR/fmt.log"
+      - name: Clippy
+        run: |
+          set -o pipefail
+          cargo clippy --workspace --all-targets --locked -- -D warnings 2>&1 | tee "$CI_LOG_DIR/clippy.log"
+      - name: Rust unit tests
+        run: |
+          set -o pipefail
+          cargo test --workspace --locked 2>&1 | tee "$CI_LOG_DIR/test.log"
+      - name: Cross-target check (linux)
+        run: |
+          set -o pipefail
+          cargo check --workspace --locked --target aarch64-unknown-linux-gnu 2>&1 | tee "$CI_LOG_DIR/check-linux.log"
+      - name: Cross-target check (android)
+        run: |
+          set -o pipefail
+          cargo check --workspace --locked --target aarch64-linux-android 2>&1 | tee "$CI_LOG_DIR/check-android.log"
+      - name: Kotlin JVM unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest 2>&1 | tee "$CI_LOG_DIR/gradle-test.log"
+        working-directory: android
+      - name: Android lint
+        run: |
+          set -o pipefail
+          gradle :app:lintDebug 2>&1 | tee "$CI_LOG_DIR/gradle-lint.log"
+        working-directory: android
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-verify
+          path: ci-logs/
+          if-no-files-found: warn
+
+  rust-supply-chain:
+    name: rust-supply-chain
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1  # stable
+        with:
+          components: rustfmt, clippy
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
+      - name: Ensure lockfile
+        run: test -f Cargo.lock || cargo generate-lockfile
+      - name: Install cargo-deny
+        run: cargo install cargo-deny --version 0.22.3 --locked
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.23.0 --locked
+      - name: cargo deny check
+        run: |
+          set -o pipefail
+          cargo deny check 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/deny.log"
+      - name: cargo audit
+        run: |
+          set -o pipefail
+          cargo audit 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/audit.log"
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-supply-chain
+          path: ci-logs/
+          if-no-files-found: warn
+
+  android-debug:
+    name: android-debug (arm64-v8a)
+    needs: changes
+    if: needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Ensure lockfile
+        run: test -f Cargo.lock || cargo generate-lockfile
+      - name: Build rust cdylib
+        run: |
+          set -o pipefail
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build -p tg-ffi 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/cargo-ndk.log"
+      - name: Generate Kotlin bindings
+        run: |
+          set -o pipefail
+          cargo run -p uniffi-bindgen -- generate \
+            target/aarch64-linux-android/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/uniffi.log"
+      - name: Assemble debug APK
+        run: |
+          set -o pipefail
+          gradle :app:assembleDebug 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/assemble.log"
+        working-directory: android
+      - name: Kotlin JVM unit tests
+        run: |
+          set -o pipefail
+          gradle :app:testDebugUnitTest 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/gradle-test.log"
+        working-directory: android
+      - name: Android lint
+        run: |
+          set -o pipefail
+          gradle :app:lintDebug 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/gradle-lint.log"
+        working-directory: android
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: apk-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-android
+          path: ci-logs/
+          if-no-files-found: warn
+
+  apk-verify:
+    name: apk-verify
+    needs: android-debug
+    if: needs.android-debug.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Download APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: apk-debug
+          path: apk
+      - uses: ./.github/actions/android-toolchain
+      - name: Verify APK
+        run: |
+          set -o pipefail
+          mkdir -p ci-logs
+          {
+            echo "## APK verification"
+            APK="$(find apk -name '*.apk' | head -n1)"
+            echo "apk: $APK"
+            echo
+            echo "### ABI contents"
+            unzip -l "$APK" | grep 'lib/' || true
+            echo
+            ABIS="$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u)"
+            echo "abis: $ABIS"
+            test "$ABIS" = "arm64-v8a"
+            echo
+            echo "### Size"
+            ls -l "$APK"
+            echo
+            echo "### zipalign"
+            BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n1)"
+            "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -n 3
+            echo
+            echo "### apksigner"
+            "$BT/apksigner" verify --verbose "$APK"
+            echo
+            echo "### Secret scan"
+            if unzip -p "$APK" | strings | grep -E 'api_hash|apiHash|BEGIN (RSA|EC|PRIVATE)|Bot[0-9]{8,}' ; then
+              echo "POSSIBLE SECRET FOUND"
+              exit 1
+            else
+              echo "no obvious secrets"
+            fi
+          } 2>&1 | tee ci-logs/apk-verify.log
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-apk
+          path: ci-logs/
+          if-no-files-found: warn
+
+  report:
+    name: report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: [verify, rust-supply-chain, android-debug, apk-verify]
+    if: always() && github.event_name == 'push'
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - name: Download job logs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          pattern: ci-logs-*
+          path: ci-logs
+          merge-multiple: false
+      - name: Build report
+        run: |
+          mkdir -p reports
+          REPORT="reports/${{ github.run_id }}.md"
+          {
+            echo "# CI report run ${{ github.run_id }}"
+            echo
+            echo "- commit: \`${{ github.sha }}\`"
+            echo "- branch: \`${{ github.ref_name }}\`"
+            echo "- event: ${{ github.event_name }}"
+            echo "- verify: ${{ needs.verify.result }}"
+            echo "- rust-supply-chain: ${{ needs.rust-supply-chain.result }}"
+            echo "- android-debug: ${{ needs.android-debug.result }}"
+            echo "- apk-verify: ${{ needs.apk-verify.result }}"
+            echo
+            for log in ci-logs/*; do
+              [ -f "$log" ] || continue
+              echo "## $(basename "$log")"
+              echo '```'
+              tail -n 120 "$log"
+              echo '```'
+              echo
+            done
+          } > "$REPORT"
+          cp "$REPORT" ci-report.md
+      - name: Upload report artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-report
+          path: ci-report.md
+      - name: Commit report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f reports ci-report.md
+          if git diff --cached --quiet; then
+            echo "no report changes"
+            exit 0
+          fi
+          git commit -m "ci: report ${{ github.run_id }} [skip ci]"
+          git push
+      - name: Step summary
+        run: cat ci-report.md >> "$GITHUB_STEP_SUMMARY"

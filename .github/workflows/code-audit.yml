@@ -1,0 +1,30 @@
+name: code-audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    name: code audit package
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Install audit tools
+        run: |
+          cargo install cargo-machete --version 0.8.0 --locked
+          cargo install tokei --version 12.1.2 --locked
+      - name: Run audit
+        run: scripts/code_audit.sh
+      - name: Upload audit summary
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: code-audit
+          path: code-audit/

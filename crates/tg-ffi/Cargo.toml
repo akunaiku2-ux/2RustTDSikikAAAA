@@ -1,0 +1,15 @@
+[package]
+name = "tg-ffi"
+description = "UniFFI bridge between the Rust core and the Android UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "tg_ffi"
+crate-type = ["cdylib", "lib"]
+
+[dependencies]
+tg-core-types.workspace = true
+uniffi.workspace = true
