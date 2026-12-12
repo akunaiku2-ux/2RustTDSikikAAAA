@@ -151,9 +151,21 @@ mod tests {
 
     fn bots() -> [Bot; 3] {
         [
-            Bot { id: BotId(1), upload_eligible: true, download_eligible: true },
-            Bot { id: BotId(2), upload_eligible: true, download_eligible: false },
-            Bot { id: BotId(3), upload_eligible: false, download_eligible: true },
+            Bot {
+                id: BotId(1),
+                upload_eligible: true,
+                download_eligible: true,
+            },
+            Bot {
+                id: BotId(2),
+                upload_eligible: true,
+                download_eligible: false,
+            },
+            Bot {
+                id: BotId(3),
+                upload_eligible: false,
+                download_eligible: true,
+            },
         ]
     }
 

@@ -1,0 +1,113 @@
+# SYNC SPEC
+
+Status: F2 design (spike SP-2). Not yet implemented. Numbers marked
+[HIPOTESIS] are proposals to be measured in F5/F6.
+
+## 1. Source of truth
+
+Telegram holds the files. The device holds:
+
+1. an **index** (SQLite) of what the drive contains, and
+2. an **outbox** of local changes not yet confirmed by Telegram.
+
+A change is applied locally *after* Telegram confirms it, so a failed upload
+never leaves the index claiming a file exists.
+
+## 2. Schema
+
+```sql
+CREATE TABLE sync_state (
+  pair_id        INTEGER NOT NULL,   -- which folder pair is synced
+  relative_path  TEXT    NOT NULL,
+  local_hash     TEXT,               -- BLAKE3 of plaintext (null = no local file)
+  remote_hash    TEXT,               -- hash of the remote part set (null = none)
+  file_size      INTEGER,
+  local_mtime    INTEGER,            -- unix seconds
+  remote_date    INTEGER,            -- unix seconds
+  message_id     INTEGER,            -- Telegram message that carries the file
+  sync_status    TEXT    NOT NULL,   -- 'synced' | 'local_new' | 'remote_new'
+                                   -- | 'local_changed' | 'remote_changed'
+                                   -- | 'conflict' | 'deleted_local' | 'deleted_remote'
+  PRIMARY KEY (pair_id, relative_path)
+);
+
+CREATE TABLE outbox (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  pair_id       INTEGER NOT NULL,
+  relative_path TEXT    NOT NULL,
+  operation     TEXT    NOT NULL,    -- 'upload' | 'delete' | 'rename' | 'mkdir'
+  attempts      INTEGER NOT NULL DEFAULT 0,
+  last_error    TEXT,
+  created_at    INTEGER NOT NULL,
+  not_before    INTEGER              -- flood/rate-limit deadline (unix ms)
+);
+```
+
+## 3. Status machine
+
+```
+        ┌──────────────┐
+        │  remote_new  │  (message in channel, not in index)
+        └──────┬───────┘
+               │ download
+               ▼
+        ┌──────────────┐   local edit   ┌─────────────────┐
+        │   synced     │───────────────▶│  local_changed  │
+        └──────┬───────┘                └────────┬────────┘
+   remote edit││local delete                     │ upload
+               │▼                                ▼
+   ┌──────────────────┐                 ┌──────────────┐
+   │ remote_changed   │                 │   synced     │
+   └────────┬─────────┘                 └──────────────┘
+            │ both changed
+            ▼
+     ┌────────────┐   user picks   ┌───────────────────┐
+     │  conflict  │───────────────▶│ keep local/remote │
+     └────────────┘                │ or keep both      │
+                                   └───────────────────┘
+```
+
+- `local_new` / `remote_new`: only one side exists.
+- `synced`: hashes match.
+- `local_changed` / `remote_changed`: one side changed since the last sync.
+- `conflict`: both sides changed; never resolved silently.
+
+## 4. Planner
+
+One pass over the union of index rows and channel messages:
+
+1. For each path present on both sides: compare `local_hash` and `remote_hash`.
+2. For each path present on one side only: emit the matching `*_new` status.
+3. A deletion is only accepted below a mass-deletion threshold; above it the
+   planner stops and asks (a wiped folder must not become a wiped drive).
+   [HIPOTESIS] threshold: 25 % of the pair or 50 paths, whichever is smaller.
+4. Emit an ordered operation list: create folders before files, uploads before
+   renames, deletes last.
+
+## 5. Conflict policy
+
+Default is **keep both**: the local file is uploaded under a new name and the
+remote file is kept. The user may instead choose "keep local" or "keep remote".
+No automatic silent overwrite.
+
+## 6. Offline behaviour
+
+- While offline the planner still runs and fills the outbox; nothing is sent.
+- On reconnect the outbox drains in `created_at` order, honouring `not_before`.
+- A failed attempt increments `attempts` and sets `not_before` with exponential
+  backoff [HIPOTESIS] starting at 1 s, capped at 15 min, jitter ±20 %.
+
+## 7. Flood and rate limits
+
+- Every Telegram RPC goes through a retry policy that sleeps on `FLOOD_WAIT_x`
+  using the parsed `x` seconds, clamped to 1..3600, plus 10–20 % jitter.
+- `PEER_FLOOD` stops the outbox for the account; it is not retried per item.
+- RPCs without an idempotency token (`channels.createChannel`,
+  `messages.sendMedia`) are **never** retried automatically.
+
+## 8. What is not in scope
+
+- No multi-master merge of two devices editing the same file: last-writer is
+  not guessed, it becomes a conflict.
+- No end-to-end sync against other apps.
+- No TDENC2 compatibility.
