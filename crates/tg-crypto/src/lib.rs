@@ -23,7 +23,7 @@
 #![forbid(unsafe_code)]
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
-use chacha20poly1305::{XChaCha20Poly1305, XNonce};
+use chacha20poly1305::XChaCha20Poly1305;
 use rand::RngCore;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -161,7 +161,7 @@ pub fn seal_with_chunk_size(
         let aad = chunk_aad(FORMAT_VERSION, &file_uuid, index);
         let record = cipher
             .encrypt(
-                XNonce::from_slice(&nonce),
+                &nonce,
                 Payload {
                     msg: &plaintext[start..end],
                     aad: &aad,
@@ -197,7 +197,7 @@ pub fn open(envelope: &[u8], key: &Key) -> Result<Vec<u8>, CryptoError> {
         let aad = chunk_aad(header.format_version, &header.file_uuid, index);
         let plain = cipher
             .decrypt(
-                XNonce::from_slice(&nonce),
+                &nonce,
                 Payload {
                     msg: &body[offset..offset + record_len],
                     aad: &aad,
@@ -243,7 +243,7 @@ pub fn open_chunk(envelope: &[u8], key: &Key, index: u64) -> Result<Vec<u8>, Cry
             let aad = chunk_aad(header.format_version, &header.file_uuid, index);
             return cipher
                 .decrypt(
-                    XNonce::from_slice(&nonce),
+                    &nonce,
                     Payload {
                         msg: &body[offset..offset + record_len],
                         aad: &aad,
@@ -463,7 +463,10 @@ mod tests {
 
     #[test]
     fn wrong_key_length_is_rejected() {
-        assert_eq!(Key::from_bytes(&[0u8; 16]), Err(CryptoError::KeyLength));
+        assert_eq!(
+            Key::from_bytes(&[0u8; 16]).map(|_| ()),
+            Err(CryptoError::KeyLength)
+        );
     }
 
     #[test]
