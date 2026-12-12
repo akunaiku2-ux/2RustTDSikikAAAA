@@ -16,6 +16,6 @@ class FormatTest {
 
     @Test
     fun bytes_cap_at_terabytes() {
-        assertEquals("1024.0 TB", Format.bytes(Long.MAX_VALUE))
+        assertEquals("8.0 PB", Format.bytes(Long.MAX_VALUE))
     }
 }

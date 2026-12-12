@@ -4,7 +4,7 @@ import java.util.Locale
 
 /** Formats byte counts for display. Presentation only; no business rules. */
 object Format {
-    private val units = listOf("KB", "MB", "GB", "TB")
+    private val units = listOf("KB", "MB", "GB", "TB", "PB")
 
     fun bytes(value: Long): String {
         if (value < 1024) return "$value B"
