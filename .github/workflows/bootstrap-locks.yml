@@ -38,9 +38,15 @@ jobs:
           gradle wrapper --gradle-version 9.9.3 --distribution-type bin 2>&1 | tee "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Gradle verification metadata
         working-directory: android
+        env:
+          # A cold cache forces Gradle to download every metadata artifact
+          # (BOM/parent .pom/.module) so their checksums are recorded. A warm
+          # cache skips them and the buildscript classpath fails verification.
+          GRADLE_USER_HOME: ${{ runner.temp }}/gradle-metadata-home
         run: |
-          set -o pipefail
-          gradle --write-verification-metadata sha256 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+          set -euo pipefail
+          rm -f gradle/verification-metadata.xml
+          gradle --write-verification-metadata sha256 help :app:dependencies 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
       - name: Commit lockfiles
         run: |
           set -euo pipefail
