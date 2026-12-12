@@ -7,7 +7,7 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 | Measurement | Value | How |
 | --- | --- | --- |
-| `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 10.56 s | `cargo test --workspace --locked` log, `reports/49033488092.md` |
+| `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 7.47 s | `cargo test --workspace --locked` log, `reports/49036539129.md` (10.56 s in the earlier run `49033488092`) |
 | Debug APK size | 14,341,071 B (13.7 MiB) | `apk-verify.log`, run `49020301867` |
 | `lib/arm64-v8a/libtg_ffi.so` | 544,864 B | `unzip -l` in `apk-verify.log` |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |

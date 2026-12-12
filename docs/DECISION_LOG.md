@@ -20,3 +20,7 @@ One line per decision: context → choice → reason → evidence.
 | 2026-12-12 | Encryption format | Own chunked XChaCha20-Poly1305 envelope; **no TDENC2** read/write | Adopting TDENC2 is a plan §23 approval item | `docs/ENCRYPTION_SPEC.md` |
 | 2026-12-12 | Part size | Keep 1.9 GB per part (INTI 13.1) even though `teldrive` uses 512 MiB | Fewer messages per file, fewer Telegram round trips; still under the 2 GB object limit | `docs/rea/REA-SYNTHESIS.md` |
 | 2026-12-12 | `Format.bytes` unit range | Units go to PB; `Long.MAX_VALUE` → `8192.0 PB` | A capped TB display was wrong for exabyte-scale values | `FormatTest.kt` |
+| 2026-12-12 | Workspace lint level | `missing_docs = "warn"` workspace-wide, `unsafe_code` per crate (`deny` in `tg-ffi`, `forbid` in pure crates) | `forbid` cannot be relaxed by an inner `allow`, which broke `tg-ffi` | run `49030608916` |
+| 2026-12-12 | `aead` nonce construction | `XNonce::try_from(&[u8])` + `&`, not the deprecated `from_slice` | `aead` 0.6 replaced `from_slice` with `TryFrom` | run `49032046343` |
+| 2026-12-12 | Crypto deps | `chacha20poly1305` 0.11 + `sha2` 0.11 + `rand` 0.9 + `zeroize`; `hkdf` dropped from SP-4 (only needed for the Keystore wrap, F3) | CI warns on unused workspace/dep entries | run `49029884585` |
+| 2026-12-12 | F2 spike scope | All four spikes are **pure, dependency-light** modules with unit tests; no Telegram I/O until F3 | Keeps CI fast and the policy provable without a network | `docs/COVERAGE.md` |

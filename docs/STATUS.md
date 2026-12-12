@@ -47,8 +47,16 @@ phases land.
   single-chunk seek, tamper detection; 10.56 s test time
 - Rust tests total 39; Kotlin JVM tests 4
 
-Still to spike in F2: SP-3 streaming HTTP ranges (behaviour specified in
-`docs/SYNC_SPEC.md` §7 and the envelope supports seek; no code yet).
+**F2 spikes: SP-3 streaming ranges DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49036539129
+- Run ID: `49036539129`, commit `c3767cd36193e7c7774d4fcef599b62b1727a1f3`
+- Conclusion: `success`
+- `tg-core-types::select_range` — 13 tests, RFC 9110 single-range parsing,
+  suffix ranges, clamping, unsatisfiable cases, multipart/malformed fallback
+- Rust tests total 52; Kotlin JVM tests 4
+
+All four F2 spikes are now implemented and green. F2 is complete.
 
 ## Phase checklist
 

@@ -8,12 +8,12 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 
 | Crate | Tests | What they cover |
 | --- | --- | --- |
-| `tg-core-types` | 2 | `ByteSize` display, default zero |
+| `tg-core-types` | 15 | `ByteSize` display/default, RFC 9110 range selection (open-ended, bounded, clamped end, suffix, unsatisfiable, zero size, reversed, multipart fallback, malformed fallback, `Content-Range`) |
 | `tg-crypto` | 16 | empty/small/multi-chunk round trips, header MAC, wrong key, tampered ciphertext, tampered header, bad magic, truncation, single-chunk seek, multi-chunk seek, zero chunk size, key length, generated keys differ, ciphertext ≠ plaintext |
 | `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
 | `tg-sync` | 13 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved |
 | `tg-ffi` | 0 | UniFFI bridge only; exercised through the Android UI |
-| **total** | **39** | |
+| **total** | **52** | |
 
 ## Kotlin JVM tests
 
@@ -34,8 +34,7 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49033488092` (commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`),
-  conclusion `success`: `tg-crypto` 16/16 (10.56 s), `tg-pool` 8/8,
-  `tg-sync` 13/13, `tg-core-types` 2/2. Log: `reports/49033488092.md`.
-- Earlier green run for SP-1/SP-2: `49027005984`
-  (`8acfff3e5a17c5c17611d982ab1605d58b4db665`).
+- Run `49036539129` (commit `c3767cd36193e7c7774d4fcef599b62b1727a1f3`),
+  conclusion `success`: `tg-core-types` 15/15, `tg-crypto` 16/16 (7.47 s),
+  `tg-pool` 8/8, `tg-sync` 13/13. Log: `reports/49036539129.md`.
+- Earlier green runs: `49033488092` (SP-4), `49027005984` (SP-1/SP-2).

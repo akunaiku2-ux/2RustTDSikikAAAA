@@ -16,22 +16,22 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49033488092
-- Run ID: `49033488092`
-- Commit: `8a39dc82676ccd142257876972d44a38d3d3fdb5`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49036539129
+- Run ID: `49036539129`
+- Commit: `c3767cd36193e7c7774d4fcef599b62b1727a1f3`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
 
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
-| `tg-core-types` | 2 | ok | 0.00 s |
-| `tg-crypto` | 16 | ok | 10.56 s |
+| `tg-core-types` | 15 | ok | 0.00 s |
+| `tg-crypto` | 16 | ok | 7.47 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **39** | | |
+| **total** | **52** | | |
 
 ## Kotlin results
 
@@ -62,6 +62,8 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49018331174` | `FormatTest` expected `1024.0 TB` | units now reach PB; test asserts real output |
 | `49029884585` | `--locked` refused: lockfile stale | bootstrap runs `cargo generate-lockfile && cargo update --workspace` |
 | `49030608916` | `allow(unsafe_code)` vs workspace `forbid` | `deny` in `tg-ffi`, `forbid` in pure crates |
+| `49032046343`/`49032771718` | `aead` 0.6 nonce type / `?` type mismatch | `XNonce::try_from(...)` behind `&` |
+| `49035781545` | missing docs on `RangeSelection::Partial` fields | documented |
 
 ## Not tested
 
