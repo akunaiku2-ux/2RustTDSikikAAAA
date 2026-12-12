@@ -287,7 +287,12 @@ mod tests {
         snap.local.insert("a.txt".into(), side("h1"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(plan.status["a.txt"], Status::LocalNew);
-        assert_eq!(plan.actions, vec![Action::Upload { path: "a.txt".into() }]);
+        assert_eq!(
+            plan.actions,
+            vec![Action::Upload {
+                path: "a.txt".into()
+            }]
+        );
     }
 
     #[test]
@@ -296,7 +301,12 @@ mod tests {
         snap.remote.insert("a.txt".into(), side("h1"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(plan.status["a.txt"], Status::RemoteNew);
-        assert_eq!(plan.actions, vec![Action::Download { path: "a.txt".into() }]);
+        assert_eq!(
+            plan.actions,
+            vec![Action::Download {
+                path: "a.txt".into()
+            }]
+        );
     }
 
     #[test]
@@ -307,7 +317,12 @@ mod tests {
         snap.remote.insert("a.txt".into(), side("h1"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(plan.status["a.txt"], Status::LocalChanged);
-        assert_eq!(plan.actions, vec![Action::Upload { path: "a.txt".into() }]);
+        assert_eq!(
+            plan.actions,
+            vec![Action::Upload {
+                path: "a.txt".into()
+            }]
+        );
     }
 
     #[test]
@@ -318,7 +333,12 @@ mod tests {
         snap.remote.insert("a.txt".into(), side("h2"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(plan.status["a.txt"], Status::RemoteChanged);
-        assert_eq!(plan.actions, vec![Action::Download { path: "a.txt".into() }]);
+        assert_eq!(
+            plan.actions,
+            vec![Action::Download {
+                path: "a.txt".into()
+            }]
+        );
     }
 
     #[test]
@@ -329,7 +349,12 @@ mod tests {
         snap.remote.insert("a.txt".into(), side("h3"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(plan.status["a.txt"], Status::Conflict);
-        assert_eq!(plan.actions, vec![Action::Resolve { path: "a.txt".into() }]);
+        assert_eq!(
+            plan.actions,
+            vec![Action::Resolve {
+                path: "a.txt".into()
+            }]
+        );
     }
 
     #[test]
@@ -341,7 +366,9 @@ mod tests {
         assert_eq!(plan.status["a.txt"], Status::DeletedLocal);
         assert_eq!(
             plan.actions,
-            vec![Action::DeleteRemote { path: "a.txt".into() }]
+            vec![Action::DeleteRemote {
+                path: "a.txt".into()
+            }]
         );
     }
 
@@ -358,13 +385,14 @@ mod tests {
     #[test]
     fn folders_are_created_before_their_files() {
         let mut snap = snapshot();
-        snap.local
-            .insert("Media/2026/photo.jpg".into(), side("h1"));
+        snap.local.insert("Media/2026/photo.jpg".into(), side("h1"));
         let plan = plan(&snap, &Policy::default()).unwrap();
         assert_eq!(
             plan.actions,
             vec![
-                Action::CreateFolder { path: "Media".into() },
+                Action::CreateFolder {
+                    path: "Media".into()
+                },
                 Action::CreateFolder {
                     path: "Media/2026".into()
                 },

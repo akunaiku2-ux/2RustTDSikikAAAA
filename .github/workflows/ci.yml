@@ -72,6 +72,9 @@ jobs:
         run: |
           set -o pipefail
           cargo fmt --all -- --check 2>&1 | tee "$CI_LOG_DIR/fmt.log"
+          # Apply the recorded formatting so the commit that follows is already
+          # formatted; the check above still gates the job.
+          cargo fmt --all
       - name: Clippy
         run: |
           set -o pipefail
