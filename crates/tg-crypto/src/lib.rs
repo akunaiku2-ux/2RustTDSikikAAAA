@@ -23,7 +23,7 @@
 #![forbid(unsafe_code)]
 
 use chacha20poly1305::aead::{Aead, KeyInit, Payload};
-use chacha20poly1305::XChaCha20Poly1305;
+use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::RngCore;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroizing;
@@ -161,7 +161,7 @@ pub fn seal_with_chunk_size(
         let aad = chunk_aad(FORMAT_VERSION, &file_uuid, index);
         let record = cipher
             .encrypt(
-                &nonce,
+                XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                 Payload {
                     msg: &plaintext[start..end],
                     aad: &aad,
@@ -197,7 +197,7 @@ pub fn open(envelope: &[u8], key: &Key) -> Result<Vec<u8>, CryptoError> {
         let aad = chunk_aad(header.format_version, &header.file_uuid, index);
         let plain = cipher
             .decrypt(
-                &nonce,
+                XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                 Payload {
                     msg: &body[offset..offset + record_len],
                     aad: &aad,
@@ -243,7 +243,7 @@ pub fn open_chunk(envelope: &[u8], key: &Key, index: u64) -> Result<Vec<u8>, Cry
             let aad = chunk_aad(header.format_version, &header.file_uuid, index);
             return cipher
                 .decrypt(
-                    &nonce,
+                    XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
                     Payload {
                         msg: &body[offset..offset + record_len],
                         aad: &aad,
@@ -320,11 +320,11 @@ fn parse_header(envelope: &[u8]) -> Result<Header, CryptoError> {
 }
 
 /// 24-byte nonce: 16-byte prefix plus the chunk index, little endian.
-fn chunk_nonce(prefix: &[u8; NONCE_PREFIX_LEN], index: u64) -> [u8; NONCE_LEN] {
+fn chunk_nonce(prefix: &[u8; NONCE_PREFIX_LEN], index: u64) -> Vec<u8> {
     let mut nonce = [0u8; NONCE_LEN];
     nonce[..NONCE_PREFIX_LEN].copy_from_slice(prefix);
     nonce[NONCE_PREFIX_LEN..].copy_from_slice(&index.to_le_bytes());
-    nonce
+    nonce.to_vec()
 }
 
 fn chunk_aad(format_version: u16, file_uuid: &[u8; 16], index: u64) -> Vec<u8> {
