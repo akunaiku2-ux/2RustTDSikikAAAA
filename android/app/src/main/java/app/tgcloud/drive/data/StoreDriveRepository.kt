@@ -21,6 +21,9 @@ class StoreDriveRepository(
 
     override suspend fun pendingCount(): Long = bridge.outboxCount()
 
+    override suspend fun queueUpload(drivePath: String, localPath: String): Long =
+        bridge.queueUpload(drivePath, localPath)
+
     override suspend fun files(): List<DriveFile> {
         val profiler = Profiler()
 

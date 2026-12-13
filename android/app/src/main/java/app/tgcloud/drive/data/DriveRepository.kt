@@ -7,6 +7,12 @@ interface DriveRepository {
 
     /** Local changes queued but not yet confirmed by Telegram. */
     suspend fun pendingCount(): Long = 0
+
+    /**
+     * Queues a local file for upload under [drivePath] and returns the outbox
+     * row id. The empty source queues nothing.
+     */
+    suspend fun queueUpload(drivePath: String, localPath: String): Long = 0
 }
 
 /**

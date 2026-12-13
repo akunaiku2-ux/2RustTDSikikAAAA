@@ -3,6 +3,7 @@ package app.tgcloud.drive.data
 import android.content.Context
 import uniffi.tg_ffi.IndexHandle
 import uniffi.tg_ffi.StoredFile
+import uniffi.tg_ffi.StoredOutboxOp
 import java.io.File
 
 /**
@@ -18,6 +19,10 @@ class IndexBridge private constructor(private val handle: IndexHandle) {
 
     /** Number of queued local changes. */
     fun outboxCount(): Long = handle.outboxCount()
+
+    /** Queues an upload of [localPath] under the drive path [drivePath]. */
+    fun queueUpload(drivePath: String, localPath: String): Long =
+        handle.pushOutbox(StoredOutboxOp.UPLOAD, drivePath, localPath)
 
     /** One row, or `null` when it does not exist. */
     fun file(id: Long): StoredFile? = handle.file(id)

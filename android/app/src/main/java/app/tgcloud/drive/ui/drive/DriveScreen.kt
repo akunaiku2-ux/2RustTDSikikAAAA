@@ -1,5 +1,10 @@
 package app.tgcloud.drive.ui.drive
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -34,22 +40,34 @@ import androidx.compose.ui.unit.dp
 import app.tgcloud.drive.R
 import app.tgcloud.drive.util.Format
 import uniffi.tg_ffi.appInfo
+import java.io.File
 
 /**
  * The drive list.
  *
  * @param state current screen state.
  * @param onRefresh reloads the list.
- * @param onUpload starts an upload; the picker lands with the transfer wiring.
+ * @param onUpload queues a picked file; the pair is the drive path and the
+ *   local cached copy to read from.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DriveScreen(
     state: DriveUiState,
     onRefresh: () -> Unit,
-    onUpload: () -> Unit,
+    onUpload: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            val name = displayName(context, uri)
+            val cached = copyToCache(context, uri, name)
+            if (cached != null) onUpload(name, cached)
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -77,7 +95,9 @@ fun DriveScreen(
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onUpload) {
+            ExtendedFloatingActionButton(
+                onClick = { picker.launch(arrayOf("*/*")) },
+            ) {
                 Text(stringResource(R.string.action_upload))
             }
         },
@@ -112,6 +132,30 @@ fun DriveScreen(
             }
         }
     }
+}
+
+/** The display name of a picked document, falling back to a stable default. */
+private fun displayName(context: Context, uri: Uri): String {
+    context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+        val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+        if (index >= 0 && cursor.moveToFirst()) {
+            val name = cursor.getString(index)
+            if (!name.isNullOrBlank()) return name
+        }
+    }
+    return uri.lastPathSegment ?: "upload.bin"
+}
+
+/** Copies a picked document into the cache so the uploader owns the bytes. */
+private fun copyToCache(context: Context, uri: Uri, name: String): String? = try {
+    val file = File(context.cacheDir, "upload-$name")
+    val input = context.contentResolver.openInputStream(uri) ?: return null
+    input.use { source ->
+        file.outputStream().use { sink -> source.copyTo(sink) }
+    }
+    file.absolutePath
+} catch (_: Exception) {
+    null
 }
 
 @Composable

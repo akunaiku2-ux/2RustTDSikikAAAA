@@ -40,10 +40,7 @@ class MainActivity : ComponentActivity() {
                     DriveScreen(
                         state = state,
                         onRefresh = driveViewModel::refresh,
-                        // The file picker and the upload queue land with the
-                        // transfer wiring; the button is present from the start
-                        // so the layout and the FAB action are exercised.
-                        onUpload = { },
+                        onUpload = driveViewModel::upload,
                     )
                 }
             }
