@@ -27,7 +27,7 @@ use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::RngCore;
 use sha2::{Digest, Sha256};
 use std::fs::File;
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::Mutex;
 use zeroize::Zeroizing;
@@ -186,6 +186,146 @@ pub fn seal_with_chunk_size(
         out.extend_from_slice(&record);
     }
     Ok(out)
+}
+
+/// Streaming encryptor: writes an envelope without holding the plaintext.
+///
+/// [`seal`] needs the whole plaintext in memory, which is fine for a small
+/// metadata blob but not for a 1.9 GB part. `Sealer` buffers one chunk at a
+/// time, so the resident plaintext stays bounded by the chunk size no matter
+/// how large the input is.
+///
+/// The plaintext length must be known up front because it is part of the
+/// authenticated header. Writing more or less than declared is an error.
+///
+/// ```
+/// use std::io::Cursor;
+/// use tg_crypto::{Key, Sealer};
+///
+/// let key = Key::generate();
+/// let mut out = Vec::new();
+/// let mut sealer = Sealer::new(&mut out, &key, 12).unwrap();
+/// sealer.write(b"hello ").unwrap();
+/// sealer.write(b"world").unwrap();
+/// sealer.finish().unwrap();
+/// assert_eq!(tg_crypto::open(&out, &key).unwrap(), b"hello world");
+/// ```
+pub struct Sealer<W: Write> {
+    sink: W,
+    cipher: XChaCha20Poly1305,
+    file_uuid: [u8; 16],
+    nonce_prefix: [u8; NONCE_PREFIX_LEN],
+    chunk_size: usize,
+    buffer: Vec<u8>,
+    next_index: u64,
+    written: u64,
+    plaintext_len: u64,
+}
+
+impl<W: Write> Sealer<W> {
+    /// Starts an envelope of `plaintext_len` bytes, writing the header now.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::KeyLength`] for a wrong key length and
+    /// [`CryptoError::Io`] when the header cannot be written.
+    pub fn new(sink: W, key: &Key, plaintext_len: u64) -> Result<Self, CryptoError> {
+        let chunk_size = DEFAULT_CHUNK_SIZE as usize;
+        let mut file_uuid = [0u8; 16];
+        rand::rng().fill_bytes(&mut file_uuid);
+        let mut nonce_prefix = [0u8; NONCE_PREFIX_LEN];
+        rand::rng().fill_bytes(&mut nonce_prefix);
+
+        let mut header = Vec::with_capacity(HEADER_LEN);
+        header.extend_from_slice(MAGIC);
+        header.extend_from_slice(&FORMAT_VERSION.to_le_bytes());
+        header.extend_from_slice(&file_uuid);
+        header.extend_from_slice(&CIPHER_SUITE_XCHACHA20_POLY1305.to_le_bytes());
+        header.extend_from_slice(&(chunk_size as u32).to_le_bytes());
+        header.extend_from_slice(&plaintext_len.to_le_bytes());
+        header.extend_from_slice(&nonce_prefix);
+        debug_assert_eq!(header.len(), 54);
+        let mut mac = Sha256::new();
+        mac.update(b"tgcloud:header-v1");
+        mac.update(&header);
+        header.extend_from_slice(&mac.finalize());
+        debug_assert_eq!(header.len(), HEADER_LEN);
+        sink.write_all(&header)?;
+
+        let cipher =
+            XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| CryptoError::KeyLength)?;
+        Ok(Self {
+            sink,
+            cipher,
+            file_uuid,
+            nonce_prefix,
+            chunk_size,
+            buffer: Vec::with_capacity(chunk_size),
+            next_index: 0,
+            written: 0,
+            plaintext_len,
+        })
+    }
+
+    /// Buffers `data`, emitting every whole chunk it completes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::LengthMismatch`] once more than the declared
+    /// plaintext has been written, and [`CryptoError::Io`] when a chunk cannot
+    /// be written.
+    pub fn write(&mut self, data: &[u8]) -> Result<(), CryptoError> {
+        self.written = self
+            .written
+            .checked_add(data.len() as u64)
+            .ok_or(CryptoError::LengthMismatch)?;
+        if self.written > self.plaintext_len {
+            return Err(CryptoError::LengthMismatch);
+        }
+        self.buffer.extend_from_slice(data);
+        while self.buffer.len() >= self.chunk_size {
+            let rest = self.buffer.split_off(self.chunk_size);
+            let chunk = std::mem::replace(&mut self.buffer, rest);
+            self.seal_chunk(&chunk)?;
+        }
+        Ok(())
+    }
+
+    /// Emits the final, partial chunk and flushes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::LengthMismatch`] when less than the declared
+    /// plaintext was written, and [`CryptoError::Io`] on a write failure.
+    pub fn finish(mut self) -> Result<(), CryptoError> {
+        if self.written != self.plaintext_len {
+            return Err(CryptoError::LengthMismatch);
+        }
+        let tail = std::mem::take(&mut self.buffer);
+        if !tail.is_empty() {
+            self.seal_chunk(&tail)?;
+        }
+        self.sink.flush()?;
+        Ok(())
+    }
+
+    fn seal_chunk(&mut self, plaintext: &[u8]) -> Result<(), CryptoError> {
+        let nonce = chunk_nonce(&self.nonce_prefix, self.next_index);
+        let aad = chunk_aad(FORMAT_VERSION, &self.file_uuid, self.next_index);
+        let record = self
+            .cipher
+            .encrypt(
+                &XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
+                Payload {
+                    msg: plaintext,
+                    aad: &aad,
+                },
+            )
+            .map_err(|_| CryptoError::ChunkMacMismatch)?;
+        self.sink.write_all(&record)?;
+        self.next_index += 1;
+        Ok(())
+    }
 }
 
 /// Decrypts a whole envelope.
@@ -674,6 +814,77 @@ mod tests {
 
     fn sample(len: usize) -> Vec<u8> {
         (0..len).map(|index| (index % 251) as u8).collect()
+    }
+
+    #[test]
+    fn a_streaming_seal_matches_a_whole_buffer_seal() {
+        let key = Key::generate();
+        let data = sample(3 * DEFAULT_CHUNK_SIZE as usize + 17);
+        let sealed = seal(&data, &key).unwrap();
+
+        let mut out = Vec::new();
+        let mut sealer = Sealer::new(&mut out, &key, data.len() as u64).unwrap();
+        for chunk in data.chunks(7) {
+            sealer.write(chunk).unwrap();
+        }
+        sealer.finish().unwrap();
+
+        assert_eq!(out, sealed);
+        assert_eq!(open(&out, &key).unwrap(), data);
+    }
+
+    #[test]
+    fn a_streaming_seal_of_an_empty_file_is_a_header_only_envelope() {
+        let key = Key::generate();
+        let mut out = Vec::new();
+        let mut sealer = Sealer::new(&mut out, &key, 0).unwrap();
+        sealer.write(b"").unwrap();
+        sealer.finish().unwrap();
+
+        assert_eq!(out.len(), HEADER_LEN);
+        assert!(open(&out, &key).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_streaming_seal_rejects_more_than_the_declared_length() {
+        let key = Key::generate();
+        let mut out = Vec::new();
+        let mut sealer = Sealer::new(&mut out, &key, 4).unwrap();
+        sealer.write(b"1234").unwrap();
+        assert_eq!(sealer.write(b"5"), Err(CryptoError::LengthMismatch));
+    }
+
+    #[test]
+    fn a_streaming_seal_rejects_a_short_finish() {
+        let key = Key::generate();
+        let mut out = Vec::new();
+        let mut sealer = Sealer::new(&mut out, &key, 10).unwrap();
+        sealer.write(b"1234").unwrap();
+        assert_eq!(sealer.finish(), Err(CryptoError::LengthMismatch));
+    }
+
+    #[test]
+    fn a_streamed_envelope_is_readable_by_a_chunk_reader() {
+        let key = Key::generate();
+        let data = sample(2 * DEFAULT_CHUNK_SIZE as usize + 5);
+        let path = temp_envelope("streamed");
+        {
+            let file = std::fs::File::create(&path).unwrap();
+            let mut sealer = Sealer::new(file, &key, data.len() as u64).unwrap();
+            for chunk in data.chunks(997) {
+                sealer.write(chunk).unwrap();
+            }
+            sealer.finish().unwrap();
+        }
+
+        let reader = ChunkReader::open(&path, &key).unwrap();
+        assert_eq!(reader.chunk_count(), 3);
+        let mut out = Vec::new();
+        for index in 0..reader.chunk_count() {
+            out.extend_from_slice(&reader.read_chunk(index).unwrap());
+        }
+        assert_eq!(out, data);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

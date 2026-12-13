@@ -245,9 +245,7 @@ mod tests {
     fn next_due_reports_the_earliest_deadline() {
         let store = store_with(&[(OutboxOp::Upload, "a.bin")]);
         let id = store.outbox(1).unwrap()[0].id;
-        store
-            .outbox_set_not_before(id, Some(4_000))
-            .unwrap();
+        store.outbox_set_not_before(id, Some(4_000)).unwrap();
 
         assert_eq!(next_due(&store, 1_000).unwrap(), Some(4_000));
         assert_eq!(next_due(&store, 4_000).unwrap(), None);
