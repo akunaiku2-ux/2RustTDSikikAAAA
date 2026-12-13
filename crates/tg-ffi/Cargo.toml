@@ -17,4 +17,5 @@ crate-type = ["cdylib", "lib"]
 tg-chunk.workspace = true
 tg-core-keys.workspace = true
 tg-core-types.workspace = true
+tg-transfer.workspace = true
 uniffi.workspace = true

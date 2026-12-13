@@ -140,3 +140,56 @@ fn chunk_count_for(part_size: i64) -> i64 {
 }
 
 uniffi::setup_scaffolding!();
+
+/// Lifecycle state of a transfer, mirroring `tg_transfer::State`.
+#[derive(uniffi::Enum)]
+pub enum TransferState {
+    /// Waiting for a slot.
+    Queued,
+    /// A slot is held and chunks may be sent.
+    Running,
+    /// Slot released, progress kept.
+    Paused,
+    /// Every chunk was confirmed.
+    Completed,
+    /// Stopped by an error; may be retried.
+    Failed,
+    /// Stopped by the user; terminal.
+    Cancelled,
+}
+
+/// Whether a transfer may move from `from` to `to`.
+#[export]
+fn can_transition(from: TransferState, to: TransferState) -> bool {
+    fn convert(state: TransferState) -> tg_transfer::State {
+        match state {
+            TransferState::Queued => tg_transfer::State::Queued,
+            TransferState::Running => tg_transfer::State::Running,
+            TransferState::Paused => tg_transfer::State::Paused,
+            TransferState::Completed => tg_transfer::State::Completed,
+            TransferState::Failed => tg_transfer::State::Failed,
+            TransferState::Cancelled => tg_transfer::State::Cancelled,
+        }
+    }
+    tg_transfer::can_transition(convert(from), convert(to))
+}
+
+/// Concurrent upload slots the core uses by default.
+#[export]
+fn max_active_uploads() -> i64 {
+    tg_transfer::MAX_ACTIVE_UPLOADS as i64
+}
+
+/// Concurrent download slots the core uses by default.
+#[export]
+fn max_active_downloads() -> i64 {
+    tg_transfer::MAX_ACTIVE_DOWNLOADS as i64
+}
+
+/// Number of MTProto chunks a part of `part_size` bytes needs.
+///
+/// A zero-byte part needs one chunk, matching `tg_chunk`.
+#[export]
+fn chunks_in_part(part_size: i64) -> i64 {
+    tg_transfer::chunks_in_part(part_size.max(0) as u64) as i64
+}
