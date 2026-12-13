@@ -506,7 +506,7 @@ mod tests {
         let parts = plan_parts(0).unwrap();
         assert_eq!(parts.len(), 1);
         assert_eq!(parts[0].size(), 0);
-        assert_eq!(parts[0].contains(0), false);
+        assert!(!parts[0].contains(0));
     }
 
     #[test]
