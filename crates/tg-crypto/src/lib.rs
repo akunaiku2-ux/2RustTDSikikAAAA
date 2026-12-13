@@ -829,8 +829,11 @@ mod tests {
         }
         sealer.finish().unwrap();
 
-        assert_eq!(out, sealed);
+        // The two envelopes use different random headers, so only their length
+        // and their plaintext can be compared.
+        assert_eq!(out.len(), sealed.len());
         assert_eq!(open(&out, &key).unwrap(), data);
+        assert_eq!(open(&sealed, &key).unwrap(), data);
     }
 
     #[test]
