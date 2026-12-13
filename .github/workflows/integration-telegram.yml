@@ -1,0 +1,49 @@
+name: integration-telegram
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: integration-telegram
+  cancel-in-progress: true
+
+jobs:
+  telegram:
+    name: real-telegram integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: tg-integration
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Check credentials
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in TG_API_ID TG_API_HASH TG_BOT_TOKENS TG_TEST_CHANNEL; do
+            if [ -z "${!name:-}" ]; then
+              echo "missing secret: $name"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "::error::Telegram test credentials are not configured; skipping real-telegram tests."
+            exit 1
+          fi
+      - name: Ensure lockfile
+        run: test -f Cargo.lock || cargo generate-lockfile
+      - name: Real-telegram tests
+        env:
+          TG_API_ID: ${{ secrets.TG_API_ID }}
+          TG_API_HASH: ${{ secrets.TG_API_HASH }}
+          TG_BOT_TOKENS: ${{ secrets.TG_BOT_TOKENS }}
+          TG_TEST_CHANNEL: ${{ secrets.TG_TEST_CHANNEL }}
+        run: |
+          set -o pipefail
+          cargo test -p tg-telegram --features real-telegram -- --test-threads=1 2>&1 | tail -n 200

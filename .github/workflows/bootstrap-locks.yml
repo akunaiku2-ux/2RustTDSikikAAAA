@@ -1,0 +1,141 @@
+name: bootstrap-locks
+
+on:
+  push:
+    branches: [main, dev, "agent/**", "arena/**"]
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "crates/**"
+      - "android/**"
+      - ".github/actions/**"
+  workflow_dispatch:
+
+concurrency:
+  group: bootstrap-locks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  locks:
+    name: generate and commit lockfiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+      - uses: ./.github/actions/android-toolchain
+        with:
+          disable-gradle-cache: "true"
+      - name: Cargo lockfile
+        run: cargo generate-lockfile && cargo update --workspace
+      - name: Drop stale verification metadata
+        working-directory: android
+        run: rm -f gradle/verification-metadata.xml
+
+      - name: Gradle wrapper
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle wrapper --gradle-version 9.9.3 --distribution-type bin 2>&1 | tee "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Host cdylib for bindings
+        run: cargo build -p tg-ffi --locked 2>&1 | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Generate Kotlin bindings
+        run: |
+          cargo run -p uniffi-bindgen -- generate \
+            target/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Gradle verification metadata
+        working-directory: android
+        env:
+          # A cold cache forces Gradle to download every metadata artifact
+          # (BOM/parent .pom/.module) so their checksums are recorded. A warm
+          # cache skips them and the buildscript classpath fails verification.
+          GRADLE_USER_HOME: ${{ runner.temp }}/gradle-metadata-home
+        run: |
+          set -euo pipefail
+          rm -f gradle/verification-metadata.xml
+          # 1) Record the classpath + buildscript metadata from a cold cache.
+          gradle --write-verification-metadata sha256 help 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+          # 2) AGP resolves aapt2 through a *detached* configuration, which
+          #    --write-verification-metadata never sees. Fetch the two published
+          #    artifacts directly and record their real SHA-256 values.
+          python3 - "$PWD/gradle/verification-metadata.xml" <<'PY' 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+          import hashlib, re, sys, urllib.request, pathlib
+
+          base = "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/9.5.3-16666295"
+          names = ["aapt2-9.5.3-16666295.pom", "aapt2-9.5.3-16666295-linux.jar"]
+          sums = []
+          for name in names:
+              with urllib.request.urlopen(f"{base}/{name}", timeout=120) as r:
+                  digest = hashlib.sha256(r.read()).hexdigest()
+              sums.append((name, digest))
+              print(f"aapt2 {name} sha256={digest}")
+
+          path = pathlib.Path(sys.argv[1])
+          text = path.read_text()
+          # Match on local names only: the document lives in the Gradle
+          # namespace, so attribute values are plain strings here.
+          has_aapt2 = 'name="aapt2"' in text
+          block = ['      <component group="com.android.tools.build" name="aapt2" version="9.5.3-16666295">']
+          for name, digest in sums:
+              block.append(f'         <artifact name="{name}">')
+              block.append(f'            <sha256 value="{digest}" origin="Published sha256, fetched from dl.google.com"/>')
+              block.append("         </artifact>")
+          block.append("      </component>")
+          entry = "\n".join(block)
+          if not has_aapt2:
+              marker = '      <component group="com.android.tools.build" name="aapt2-proto"'
+              if marker not in text:
+                  raise SystemExit("aapt2-proto marker not found; cannot insert aapt2")
+              text = text.replace(marker, entry + "\n" + marker)
+              path.write_text(text)
+              print("added aapt2 component")
+          else:
+              print("aapt2 component already present")
+          PY
+          # 3) Build the real tasks from a cold cache so anything still missing
+          #    surfaces here instead of in CI.
+          gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
+      - name: Commit lockfiles
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Cargo.lock android/gradlew android/gradlew.bat android/gradle/wrapper/gradle-wrapper.jar android/gradle/wrapper/gradle-wrapper.properties android/gradle/verification-metadata.xml
+          if git diff --cached --quiet; then
+            echo "lockfiles already up to date"
+            exit 0
+          fi
+          git commit -m "chore: refresh lockfiles [skip ci]"
+          ok=0
+          for _ in 1 2 3; do
+            if git push; then ok=1; break; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          [ "$ok" = 1 ]
+      - name: Commit log on failure
+        if: failure()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p reports
+          cp bootstrap.log "reports/bootstrap-${{ github.run_id }}.md"
+          git add -f "reports/bootstrap-${{ github.run_id }}.md"
+          git commit -m "ci: bootstrap log ${{ github.run_id }} [skip ci]"
+          ok=0
+          for _ in 1 2 3; do
+            if git push; then ok=1; break; fi
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          done
+          [ "$ok" = 1 ]

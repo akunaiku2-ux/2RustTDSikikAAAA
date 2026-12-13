@@ -1,0 +1,82 @@
+# TEST REPORT
+
+Last updated: 2026-12-12.
+
+## How tests are run
+
+Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
+
+- `verify` (CI): `cargo fmt --check`, `cargo clippy --workspace --all-targets -- -D warnings`,
+  `cargo test --workspace --locked`, `cargo check` for `x86_64-unknown-linux-gnu`
+  and `aarch64-linux-android`, Kotlin `:app:testDebugUnitTest`, `:app:lintDebug`.
+- `android-debug` (CI): `cargo ndk -t arm64-v8a`, UniFFI Kotlin bindings,
+  `assembleDebug`, JVM tests, lint, upload APK.
+- `apk-verify` (CI): ABI check, zipalign, apksigner, secret scan.
+- `rust-supply-chain` (CI): `cargo deny check`, `cargo audit`.
+
+## Latest green run
+
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49072796394
+- Run ID: `49072796394`
+- Commit: `6fa30d284344017a13673610e14e99ffcd0b0dad`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+
+## Rust results
+
+| Crate | Tests | Result | Time |
+| --- | --- | --- | --- |
+| `tg-chunk` | 22 | ok | 0.00 s |
+| `tg-core-keys` | 14 | ok | 10.79 s |
+| `tg-core-types` | 15 | ok | 0.00 s |
+| `tg-crypto` | 16 | ok | 14.18 s |
+| `tg-pool` | 8 | ok | 0.00 s |
+| `tg-sync` | 13 | ok | 0.00 s |
+| `tg-ffi` | 0 | ok | — |
+| `uniffi-bindgen` | 0 | ok | — |
+| **total** | **88** | | |
+
+## Kotlin results
+
+| Suite | Tests | Result |
+| --- | --- | --- |
+| `FormatTest` | 4 | ok |
+| `:app:lintDebug` | — | BUILD SUCCESSFUL |
+
+## APK verification (run `49020301867`)
+
+| Check | Result |
+| --- | --- |
+| ABIs present | `arm64-v8a` only |
+| `lib/arm64-v8a/libtg_ffi.so` | 544,864 B |
+| APK size | 14,341,071 B |
+| zipalign | Verification successful |
+| apksigner | Verifies (v2 scheme) |
+| secret scan | no obvious secrets |
+
+## Failures found and fixed in this phase
+
+| Run | Failure | Fix |
+| --- | --- | --- |
+| `49012365794` | `cargo deny`: `uniffi-bindgen` unlicensed | added `license.workspace = true` |
+| `49012365794` | Kotlin `Unresolved reference 'uniffi'` | generate bindings before Kotlin in `verify`/`android-debug` |
+| `49013224244` | Gradle dependency verification: 6 BOM/`.module` artifacts | regenerate metadata from a cold cache |
+| `49014856862` | same, `aapt2` detached config | fetch published `aapt2` SHA-256 in bootstrap |
+| `49018331174` | `FormatTest` expected `1024.0 TB` | units now reach PB; test asserts real output |
+| `49029884585` | `--locked` refused: lockfile stale | bootstrap runs `cargo generate-lockfile && cargo update --workspace` |
+| `49030608916` | `allow(unsafe_code)` vs workspace `forbid` | `deny` in `tg-ffi`, `forbid` in pure crates |
+| `49032046343`/`49032771718` | `aead` 0.6 nonce type / `?` type mismatch | `XNonce::try_from(...)` behind `&` |
+| `49035781545` | missing docs on `RangeSelection::Partial` fields | documented |
+| `49038939870`/`49039582751` | `--locked` rejected a stale `Cargo.lock`; unused-dep warnings | CI now refreshes the lockfile before the `--locked` steps |
+| `49066590853` | `Zeroizing` deref in `as_slice`; `[u8]::as_slice` unstable | `self.0.as_slice()`; pass `&[u8]` to `Payload::msg` |
+| `49066859078` | `Result<DerivedKey,_>` not `Debug`/`PartialEq` in tests | redacted `Debug`; assert on `.err()` |
+| `49067560043` | wrap cipher used a 12-byte nonce with XChaCha20-Poly1305 | `NONCE_LEN = 24`, `WRAP_HEADER_LEN = 2 + NONCE_LEN` |
+| `49069869124`/`49070204082` | `plan_parts`/`plan_chunks` built `u32` indices from `u64` counters | checked `u32::try_from`, `ChunkError::TooManyParts`/`TooManyChunks` |
+| `49070776515` | clippy `assert_eq!` on a bool | `assert!(!...)` |
+| `49071379757` | test expectations hard-coded tiny chunk counts | compute `MAX_PART.div_ceil(MTPROTO_CHUNK_SIZE)` |
+| `49072027983` | `android-debug` failed to resolve the Kotlin compose plugin marker (transient) | Gradle steps retry up to 3× |
+
+## Not tested
+
+- Anything against the real Telegram API ([BELUM DIVERIFIKASI DI PERANGKAT]).
+- No instrumented/AndroidTest tests.
+- No fuzzing yet (`fuzz/` not created).

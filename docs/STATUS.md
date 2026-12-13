@@ -1,0 +1,111 @@
+# STATUS
+
+Last updated: 2026-12-12.
+
+## F0 — skeleton: DONE (CI green)
+
+**Evidence (BUKTI):**
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49020301867
+- Run ID: `49020301867`
+- Commit: `ba684dc506e41098947d3522107ffcf195e8fae8`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify, report)
+- Artifact: `apk-debug` (13,566,631 bytes), APK `app-debug.apk` 14,341,071 bytes
+- Full log report: `reports/49020301867.md` (committed to the branch)
+
+**What is verified:**
+- `cargo fmt --check`, `cargo clippy -- -D warnings`, `cargo test --workspace --locked`
+  (2 Rust unit tests pass), `cargo check` for linux + `aarch64-linux-android`.
+- Kotlin `:app:testDebugUnitTest` (4 JVM tests) and `:app:lintDebug` — BUILD SUCCESSFUL.
+- `cargo deny check` and `cargo audit` clean.
+- APK: `lib/arm64-v8a/libtg_ffi.so` (544,864 B) only → single ABI;
+  zipalign "Verification successful"; apksigner "Verifies" (v2 scheme);
+  secret scan "no obvious secrets".
+
+**Still missing / next:** F1 REA is complete (`docs/rea/*`), F2+ not started.
+`docs/STATUS.md`, `docs/DECISION_LOG.md`, `docs/COVERAGE.md`,
+`docs/ARCHITECTURE.md`, `docs/TEST_REPORT.md`, `docs/PERFORMANCE.md`,
+`docs/LIMITATIONS.md` still describe the F0 skeleton only and must be updated as
+phases land.
+
+## F2 spikes: SP-1 and SP-2 DONE
+
+**Evidence (BUKTI):**
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49027005984
+- Run ID: `49027005984`, commit `8acfff3e5a17c5c17611d982ab1605d58b4db665`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+- `crates/tg-pool` — 8 tests, least-loaded bot selection with round-robin ties
+- `crates/tg-sync` — 13 tests, three-way planner, 8 statuses, mass-delete guard
+- `docs/SYNC_SPEC.md`, `docs/ENCRYPTION_SPEC.md`, `docs/rea/*` written
+- Rust tests total 23; Kotlin JVM tests 4
+
+**F2 spikes: SP-4 encryption envelope DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49033488092
+- Run ID: `49033488092`, commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+- `crates/tg-crypto` — 16 tests, chunked XChaCha20-Poly1305 envelope, header MAC,
+  single-chunk seek, tamper detection; 10.56 s test time
+- Rust tests total 39; Kotlin JVM tests 4
+
+**F2 spikes: SP-3 streaming ranges DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49036539129
+- Run ID: `49036539129`, commit `c3767cd36193e7c7774d4fcef599b62b1727a1f3`
+- Conclusion: `success`
+- `tg-core-types::select_range` — 13 tests, RFC 9110 single-range parsing,
+  suffix ranges, clamping, unsatisfiable cases, multipart/malformed fallback
+- Rust tests total 52; Kotlin JVM tests 4
+
+All four F2 spikes are now implemented and green. F2 is complete.
+
+**F3 core crates started: key hierarchy DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49068922421
+- Run ID: `49068922421`, commit `f427d129859b33c42fe53b06ac13a2bedaf76aca`
+- Conclusion: `success`
+- `crates/tg-core-keys` — 14 tests: HKDF-SHA256 purpose keys (index/content),
+  per-file key wrap/unwrap, passphrase → key with Argon2id, master-key backup
+  envelope (salted, authenticated), tamper/truncation/wrong-key rejection
+- `crates/tg-ffi` — exposes `key_params()`, `derive_index_key()`,
+  `planned_part_size()` so the UI never hard-codes core parameters
+- Rust tests total 66; Kotlin JVM tests 4
+- Argon2id cost 64 MiB / t=3 / p=1 measured at ~1 s per derivation on the CI
+  runner (`tg-core-keys` suite 10.79 s) — recorded in `docs/PERFORMANCE.md`
+
+**F3: chunk/manifest crate DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49072796394
+- Run ID: `49072796394`, commit `6fa30d284344017a13673610e14e99ffcd0b0dad`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-chunk` — 22 tests: part planning (1.9 GB parts, contiguous ranges,
+  zero-byte file), 512 KiB MTProto chunk planning, SHA-256 hasher, and a
+  versioned JSON manifest with strict validation
+- `crates/tg-ffi` — adds `part_plan()` and `chunk_count_for()`
+- Rust tests total 88; Kotlin JVM tests 4; APK 14,579,543 B, arm64-v8a, signed v2
+- CI hardening: every Gradle invocation now retries twice on transient
+  dependency-resolution failures (run `49072027983` failed on a plugin-marker
+  fetch, `49072796394` green)
+
+## Phase checklist
+
+- [x] F0 skeleton, CI, APK
+- [x] F1 REA of the five reference repositories (clean-room; licences recorded)
+- [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
+- [ ] F3 core crates (key hierarchy + chunk/manifest done; store/transfer/stream next)
+- [ ] F4 UI
+- [ ] F5 device measurements
+- [ ] F6 performance
+- [ ] F7 integration
+- [ ] F8 release
+- [ ] F9 hardening
+
+## Open items carried forward
+
+- `android-debug` runs `cargo ndk -t arm64-v8a`; the produced `libtg_ffi.so` is
+  present in the APK (verified above), so cargo-ndk works.
+- `Format.bytes(Long.MAX_VALUE)` now yields `8192.0 PB` (Long.MAX = 8 EiB − 1 B);
+  the test asserts that.
+- `uniffi-bindgen` prints a harmless ktlint NotFound warning (no ktlint on PATH);
+  generation still succeeds.
+- `cargo audit` reports `basic-toml` **unmaintained** (warning, not a
+  vulnerability). No fix yet; see `docs/DEPENDENCY_POLICY.md`.

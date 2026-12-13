@@ -1,0 +1,31 @@
+name: nightly
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    name: fuzz, audit, size
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: cargo audit
+        run: cargo audit
+      - name: Short fuzz run
+        run: |
+          if [ -d fuzz ] && compgen -G "fuzz/fuzz_targets/*.rs" > /dev/null; then
+            cargo install cargo-fuzz --version 0.16.0 --locked
+            cargo fuzz run manifest_roundtrip -- -max_total_time=120
+          else
+            echo "no fuzz targets yet; skipping fuzz run"
+          fi

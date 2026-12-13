@@ -1,0 +1,19 @@
+TG Cloud
+Copyright (c) 2026 akunaiku2-ux
+
+This product includes software developed by third parties. The list below is
+kept in sync with `docs/DEPENDENCY_POLICY.md` and `docs/LICENSE-NOTES.md`.
+
+Rust dependencies (selected, see Cargo.lock for the full list):
+- uniffi (Mozilla) — MPL-2.0
+- serde / serde_json — MIT / Apache-2.0
+- thiserror — MIT / Apache-2.0
+- tokio — MIT
+- rusqlite (when enabled) — MIT
+
+Android dependencies:
+- Jetpack Compose, Material 3, AndroidX — Apache-2.0
+- JNA — Apache-2.0 / LGPL-2.1 (dual)
+
+No code from the reference repositories listed in `docs/LICENSE-NOTES.md` has
+been incorporated yet.

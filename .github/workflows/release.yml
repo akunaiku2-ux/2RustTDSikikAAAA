@@ -1,0 +1,118 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: build, verify and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+
+      - name: Decode release keystore
+        id: keystore
+        env:
+          ANDROID_KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_B64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_B64" | base64 -d > android/app/release.keystore
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Derive version
+        id: version
+        run: |
+          tag="${GITHUB_REF_NAME#v}"
+          IFS='.' read -r major minor patch <<< "$tag"
+          code=$(( major * 10000 + minor * 100 + patch ))
+          echo "name=$tag" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Build release APK
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_FILE: app/release.keystore
+        run: |
+          set -o pipefail
+          gradle :app:assembleRelease \
+            -PversionCode="${{ steps.version.outputs.code }}" \
+            -PversionName="${{ steps.version.outputs.name }}"
+
+      - name: Verify APK
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -n1)"
+          echo "apk: $APK"
+          ABIS="$(unzip -l "$APK" | awk '{print $4}' | grep '^lib/' | cut -d/ -f2 | sort -u)"
+          echo "abis: $ABIS"
+          test "$ABIS" = "arm64-v8a"
+          BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n1)"
+          "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -n 2
+          "$BT/apksigner" verify --verbose "$APK"
+          ls -l "$APK"
+          if unzip -p "$APK" | strings | grep -E 'api_hash|apiHash|BEGIN (RSA|EC|PRIVATE)|Bot[0-9]{8,}'; then
+            echo "::error::possible secret in APK"
+            exit 1
+          fi
+
+      - name: Package assets
+        run: |
+          set -euo pipefail
+          APK="$(find android/app/build/outputs/apk/release -name '*.apk' | head -n1)"
+          suffix="v${{ steps.version.outputs.name }}"
+          if [ "${{ steps.keystore.outputs.available }}" != "true" ]; then
+            suffix="${suffix}-debug-key"
+          fi
+          name="telegram-cloud-drive-arm64-v8a-${suffix}.apk"
+          cp "$APK" "build/$name"
+          (cd build && sha256sum "$name" > SHA256SUMS)
+          echo "asset=build/$name" >> "$GITHUB_OUTPUT"
+        id: package
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ steps.keystore.outputs.available }}" != "true" ]; then
+            cat > notes.md <<EOF
+          ## TG Cloud ${{ steps.version.outputs.name }} (arm64-v8a)
+
+          **TIDAK UNTUK PEMBARUAN** -- APK ini ditandatangani kunci debug karena
+          \`ANDROID_KEYSTORE_B64\` belum dikonfigurasi. Lihat docs/SIGNING_SETUP.md.
+
+          - ABI: arm64-v8a only
+          - Checksums: \`SHA256SUMS\`
+          EOF
+          else
+            cat > notes.md <<EOF
+          ## TG Cloud ${{ steps.version.outputs.name }} (arm64-v8a)
+
+          - ABI: arm64-v8a only
+          - Ditandatangani keystore rilis
+          - Checksums: \`SHA256SUMS\`
+          EOF
+          fi
+          gh release create "${GITHUB_REF_NAME}" \
+            --title "TG Cloud ${{ steps.version.outputs.name }}" \
+            --notes-file notes.md
+          gh release upload "${GITHUB_REF_NAME}" \
+            "${{ steps.package.outputs.asset }}" \
+            build/SHA256SUMS

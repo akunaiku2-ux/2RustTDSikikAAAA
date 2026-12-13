@@ -1,0 +1,42 @@
+name: ref-inventory
+
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: "Comma-separated owner/repo list (default: the five reference repos)"
+        required: false
+        default: >-
+          tgdrive/teldrive,Mahmud0808/TeleDrive,daveragos/telegrive,
+          AKS-Labs/CloudGallery,caamer20/Telegram-Drive
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    name: reference repository inventory
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Install tokei
+        run: cargo install tokei --version 12.1.2 --locked
+      - name: Inventory
+        run: |
+          set -euo pipefail
+          IFS=',' read -r -a REPOS <<< "${{ github.event.inputs.repos }}"
+          mkdir -p ref-inventory
+          for entry in "${REPOS[@]}"; do
+            repo="${entry// /}"
+            [ -n "$repo" ] || continue
+            scripts/ref_inventory.sh "$repo" "ref-inventory/${repo//\//__}.md"
+          done
+      - name: Upload inventory
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ref-inventory
+          path: ref-inventory/
