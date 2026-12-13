@@ -639,7 +639,10 @@ mod tests {
     fn index_rejects_a_missing_row() {
         let handle = IndexHandle::open_memory();
         assert!(handle.set_sync_state(999, StoredSyncState::Synced).is_err());
-        assert!(handle.delete_file(999).is_ok(), "deleting a missing row is a no-op");
+        assert!(
+            handle.delete_file(999).is_ok(),
+            "deleting a missing row is a no-op"
+        );
     }
 
     #[test]
@@ -647,11 +650,14 @@ mod tests {
         let handle = IndexHandle::open_memory();
         handle.insert_file(new_file(1_000, 2, 1)).unwrap();
         let issues = handle.fsck().unwrap();
-        assert!(
-            issues
-                .iter()
-                .any(|issue| matches!(issue, FsckIssue::MissingParts { expected: 2, actual: 0, .. }))
-        );
+        assert!(issues.iter().any(|issue| matches!(
+            issue,
+            FsckIssue::MissingParts {
+                expected: 2,
+                actual: 0,
+                ..
+            }
+        )));
     }
 
     #[test]
@@ -680,8 +686,8 @@ mod tests {
     #[test]
     fn metadata_round_trips_through_the_bridge() {
         let key = vec![0x5au8; tg_core_keys::KEY_LEN];
-        let blob = seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec())
-            .expect("sealed");
+        let blob =
+            seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec()).expect("sealed");
         let plain = open_metadata(blob, key, 7, "name".to_owned()).expect("opened");
         assert_eq!(plain, b"clip.mp4".to_vec());
     }
