@@ -151,6 +151,21 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - Rust tests total 179; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
 - **F3 is complete.** Next: F4 (loopback HTTP streaming server + first UI).
 
+**F4: loopback HTTP streaming server DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49086921117
+- Run ID: `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-server` — 17 tests: an axum server on `127.0.0.1` with an
+  ephemeral port and a required bearer token. It reuses `tg-stream`'s Range
+  plan, reads one chunk at a time from a `Content` source and sends only the
+  requested slice, so a full-range request never buffers the file. Covers
+  200/206/416, HEAD, suffix and cross-chunk/cross-part ranges, a zero-length
+  empty file, a short chunk (stream error), a manifest failure (500), a real
+  socket round trip, and rejects tokens in the query string
+- Rust tests total 196; Kotlin JVM tests 4; APK unchanged (14,598,295 B) —
+  `tg-server` is not yet a `tg-ffi` dependency
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK

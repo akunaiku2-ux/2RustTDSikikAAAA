@@ -31,6 +31,7 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-crypto` | 16 | ok | 8.40 s |
 | `tg-index` | 19 | ok | 0.00 s |
 | `tg-pool` | 8 | ok | 0.00 s |
+| `tg-server` | 17 | ok | 0.87 s |
 | `tg-store` | 20 | ok | 0.01 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
@@ -38,10 +39,10 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **179** | | |
+| **total** | **196** | | |
 
-Run `49084057487`, commit `d0da10a647ee758e40ea7e8b121608f4cb1d7244`. Log:
-`reports/49084057487.md`.
+Run `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`. Log:
+`reports/49086921117.md`.
 
 ## Kotlin results
 
@@ -94,6 +95,10 @@ Run `49084057487`, commit `d0da10a647ee758e40ea7e8b121608f4cb1d7244`. Log:
 | `49082684372` | rustfmt: 6 diffs in `tg-index` | reformatted (`const fn new`, iterator chain, two `matches!`, two `replace_parts` calls) |
 | `49083242540` | `i64` vs `usize` part-count comparison | `rows.len() as i64` |
 | `49083638544` | clippy: `Report::new` without `Default` | `#[derive(Default)]` |
+| `49085253205` | rustfmt: 16 diffs in `tg-server` | reformatted (import order, long `apply_headers` calls, `matches!` in tests, `io::Error` send) |
+| `49085688165` | clippy: `io::Error::new(ErrorKind::Other, ..)` | `io::Error::other` |
+| `49086072423` | rustfmt: the `io::Error::other` line | joined to one line |
+| `49086511241` | 3 `tg-server` auth tests got 200 instead of 401 | the bearer check was only on `/health`; added to both file routes |
 
 ## Not tested
 

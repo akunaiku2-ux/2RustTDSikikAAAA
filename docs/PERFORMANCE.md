@@ -1,6 +1,6 @@
 # PERFORMANCE
 
-Last updated: 2026-12-12 (F3). All numbers below are **measured in CI**, not
+Last updated: 2026-12-12 (F3+F4). All numbers below are **measured in CI**, not
 estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Measured (CI, run `49033488092`, commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`)
@@ -15,6 +15,7 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | `tg-telegram` test suite (13 tests, flood backoff + login state machine) | 0.00 s | `reports/49079141163.md`; pure policy, no network |
 | `tg-store` test suite (20 tests, includes schema creation and `fsck`) | 0.01 s | `reports/49084057487.md`; in-memory SQLite, bundled build |
 | `tg-index` test suite (19 tests, includes a live in-memory `Store` reconcile) | 0.00 s | `reports/49084057487.md`; reconciler is pure row arithmetic |
+| `tg-server` test suite (17 tests, includes an 8 MiB stream and a real socket round trip) | 0.87 s | `reports/49086921117.md`; dominated by the tokio runtime, not by I/O |
 | `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
 | Debug APK size | 14,598,295 B (13.9 MiB) | `apk-verify.log`, run `49084057487` (14,341,071 B at F0) |
 | `lib/arm64-v8a/libtg_ffi.so` | 785,704 B | `unzip -l` in `apk-verify.log` (544,864 B at F0) |

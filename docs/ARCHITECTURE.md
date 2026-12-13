@@ -30,7 +30,7 @@ cross-checked for `aarch64-linux-android`.
 | `tg-index` | channel reconciler + read-only facade over `tg-store` | done F3 |
 | `tg-ffi` | UniFFI surface | done F0 |
 | `uniffi-bindgen` | workspace-local binding generator | done F0 |
-| `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token) | planned F4 |
+| `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token) | done F4 |
 | `tg-cache` | LRU caches, quotas | planned F4 |
 | `tg-backup` | automatic backup | planned F5 |
 | `tg-fetch` | HTTP(S) link download | planned F6 |
