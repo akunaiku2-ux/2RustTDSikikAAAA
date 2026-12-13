@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-13.
 
 ## F0 — skeleton: DONE (CI green)
 
@@ -183,6 +183,29 @@ All four F2 spikes are now implemented and green. F2 is complete.
   (run `49088158996`); fixed in `32c72ff`.
 - The list is empty by design until the `tg-store` bridge lands (F5).
 
+**F5: on-device index → the drive list DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49098705092
+- Run ID: `49098705092`, commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-ffi` grew the store bridge: `IndexHandle`
+  (`open`/`open_memory`/`enable_wal`/`count`/`list_files`/`file`/`insert_file`/
+  `parts`/`set_sync_state`/`set_part_message`/`append_oplog`/`oplog_after`/
+  `delete_file`/`fsck`) plus `seal_metadata`/`open_metadata`/`metadata_columns`
+  taking the master key directly. `crates/tg-ffi/uniffi.toml` sets
+  `android_cleaner = true` and `java_8_compatible = true` so the generated
+  `tg_ffi.kt` passes lint at minSdk 26.
+- `tg-store` is now a `tg-ffi` dependency; `libtg_ffi.so` grew 785,704 B →
+  3,253,376 B (SQLite is linked in).
+- Android: `KeyStoreVault` (Android Keystore AES-256-GCM wrapping a random
+  32-byte master key, sealed blob in private storage), `IndexBridge` over the
+  UniFFI handle, `StoreDriveRepository`, and a pure `StoredFileMapper` with a
+  `MetaDecryptor` seam. `MainActivity` opens the real index and loads off the
+  main dispatcher.
+- Rust tests total 213 (`tg-ffi` 8 new, `tg-core-keys` 23); Kotlin JVM tests
+  14 (`StoredFileMapperTest` 5 new). APK 17,137,405 B, arm64-v8a, signed v2,
+  lint BUILD SUCCESSFUL.
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
@@ -190,7 +213,7 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
 - [x] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index)
 - [x] F4 UI shell (loopback streaming server + Compose drive list)
-- [ ] F5 device measurements
+- [ ] F5 device measurements (bridge + vault are in; measurement pending)
 - [ ] F6 performance
 - [ ] F7 integration
 - [ ] F8 release

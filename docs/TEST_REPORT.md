@@ -26,7 +26,7 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
 | `tg-chunk` | 22 | ok | 0.00 s |
-| `tg-core-keys` | 14 | ok | 8.20 s |
+| `tg-core-keys` | 23 | ok | 6.46 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
 | `tg-crypto` | 16 | ok | 8.40 s |
 | `tg-index` | 19 | ok | 0.00 s |
@@ -37,12 +37,17 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-telegram` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
-| `tg-ffi` | 0 | ok | — |
+| `tg-ffi` | 8 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **196** | | |
+| **total** | **213** | | |
 
-Run `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`. Log:
-`reports/49086921117.md`.
+Run `49098705092`, commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`. Log:
+`reports/49098705092.md`.
+
+Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (6.46 s),
+`tg-core-types` 15, `tg-crypto` 16 (6.90 s), `tg-ffi` 8, `tg-index` 19,
+`tg-pool` 8, `tg-server` 17 (0.41 s), `tg-store` 20 (0.01 s), `tg-stream` 18,
+`tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **213**.
 
 ## Kotlin results
 
@@ -50,6 +55,7 @@ Run `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`. Log:
 | --- | --- | --- |
 | `FormatTest` | 5 | ok |
 | `DriveUiStateTest` | 4 | ok |
+| `StoredFileMapperTest` | 5 | ok |
 | `:app:lintDebug` | — | BUILD SUCCESSFUL |
 
 ## APK verification (run `49020301867`)

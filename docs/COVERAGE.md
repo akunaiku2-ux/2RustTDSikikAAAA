@@ -1,6 +1,6 @@
 # COVERAGE
 
-Last updated: 2026-12-12 (F3 complete; F4: loopback streaming server).
+Last updated: 2026-12-13 (F5: the drive list reads the on-device index).
 
 ## Rust unit tests (JVM-side tests are in the Android section)
 
@@ -10,7 +10,7 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | --- | --- | --- |
 | `tg-core-types` | 15 | `ByteSize` display/default, RFC 9110 range selection (open-ended, bounded, clamped end, suffix, unsatisfiable, zero size, reversed, multipart fallback, malformed fallback, `Content-Range`) |
 | `tg-crypto` | 16 | empty/small/multi-chunk round trips, header MAC, wrong key, tampered ciphertext, tampered header, bad magic, truncation, single-chunk seek, multi-chunk seek, zero chunk size, key length, generated keys differ, ciphertext ≠ plaintext |
-| `tg-core-keys` | 14 | HKDF purpose separation, key wrap/unwrap round trip, wrong content key, tampered wrap, truncated wrap, unknown version/suite, backup round trip + fresh salt, wrong passphrase, tampered backup, truncated backup, salt-sensitive derivation, part-size ceiling |
+| `tg-core-keys` | 23 | HKDF purpose separation, key wrap/unwrap round trip, wrong content key, tampered wrap, truncated wrap, unknown version/suite, backup round trip + fresh salt, wrong passphrase, tampered backup, truncated backup, salt-sensitive derivation, part-size ceiling |
 | `tg-chunk` | 22 | part planning (zero/small/exact/non-multiple/contiguity), MTProto chunk planning, whole-file chunk coverage, part-index lookup, SHA-256 known vector, incremental hasher, manifest JSON round trip, `chunks_for_part`, part-count/empty-name/overlong-name/size/gap/hash/version/JSON rejection, zero-size manifest |
 | `tg-transfer` | 21 | chunk counts, per-part byte accounting (including a partial last chunk), resume step planning, multi-part ordering, agreement with `tg-chunk` geometry, state machine legal/illegal moves, terminal/slot predicates, per-kind concurrency limits, slot release, duplicate/empty-name rejection, unknown-id and illegal-transition rejection, chunk recording + auto-complete, queue removal only when not running |
 | `tg-stream` | 18 | 200/206/416 selection, `Content-Range`/`Content-Length`, whole-file reads, single-chunk seek, cross-chunk intersection, open-ended and suffix ranges, over-long suffix, unsatisfiable (past EOF, reversed, zero suffix), malformed and multipart fallback, zero-size file with and without a header, part-window filtering, last-part addressing, ordered non-overlapping reads, exact byte coverage |
@@ -20,8 +20,8 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-store` | 20 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection |
 | `tg-index` | 19 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel |
 | `tg-server` | 17 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip |
-| `tg-ffi` | 0 | UniFFI bridge only; exercised through the Android UI |
-| **total** | **196** | |
+| `tg-ffi` | 8 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key |
+| **total** | **213** | |
 
 ## Kotlin JVM tests
 
@@ -29,6 +29,7 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | --- | --- | --- |
 | `FormatTest` | 5 | byte formatting at B/KB/MB/GB/TB/PB boundaries |
 | `DriveUiStateTest` | 4 | domain→UI mapping, display ordering (failed first, then largest, then name), case-insensitive name order, initial state |
+| `StoredFileMapperTest` | 5 | row→domain mapping, every stored sync state, undecryptable name falls back to the row id, empty name falls back, name column passed to the decryptor |
 
 Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
@@ -43,15 +44,23 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
   Telegram-backed source (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 - The Compose screen is not covered by an instrumented test yet
   [BELUM DIVERIFIKASI DI PERANGKAT]; only the pure state mapping is unit-tested.
-- The drive list is backed by `EmptyDriveRepository`; reading `tg-store`
-  through UniFFI is F5.
+- `KeyStoreVault` is not unit-tested: the Keystore needs a device or
+  emulator [BELUM DIVERIFIKASI DI PERANGKAT]. The vault/bridge seam is
+  covered by `StoredFileMapperTest`.
 - No multi-bot pool with real connections (only the pure policy is tested).
 - The `tg-index` reconciler is tested against hand-built snapshots; joining it
   to a real channel scan (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Evidence
 
-- Run `49088911309` (commit `32c72ffefe041374484c0f9218fe7f7540fb4677`),
+- Run `49098705092` (commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`),
+  conclusion `success`: **213 Rust tests** plus Kotlin `FormatTest` 5/5,
+  `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, lint BUILD SUCCESSFUL.
+  APK 17,137,405 B, arm64-v8a only, `libtg_ffi.so` 3,253,376 B, zipalign OK,
+  apksigner v2 Verifies. Log: `reports/49098705092.md`.
+- Earlier green run `49090487274` (commit `24b23ab`), conclusion `success`:
+  205 Rust tests. Log: `reports/49090487274.md`.
+- Earlier green run `49088911309` (commit `32c72ffefe041374484c0f9218fe7f7540fb4677`),
   conclusion `success`: 196 Rust tests (all crates above) plus Kotlin
   `FormatTest` 5/5, `DriveUiStateTest` 4/4, lint BUILD SUCCESSFUL. APK
   14,636,965 B, arm64-v8a only, `libtg_ffi.so` 785,704 B, zipalign OK,

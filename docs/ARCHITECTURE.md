@@ -40,17 +40,26 @@ cross-checked for `aarch64-linux-android`.
 
 One `app` module today: `MainActivity` + `ui/theme`, `ui/drive`
 (`DriveScreen`, `DriveViewModel`, `DriveUiState`), `data`
-(`DriveRepository`, `DriveFile`, `SyncState`) and `util/Format`. Planned split:
+(`DriveRepository`, `DriveFile`, `SyncState`, `KeyStoreVault`, `IndexBridge`,
+`StoreDriveRepository`, `StoredFileMapper`) and `util/Format`. Planned split:
 `core-bridge` (UniFFI + secure store), `core-designsystem`, and `feature-*`
 modules (filedetail, transfers, backup, foldersync, vault, torrent, player,
 channels, cache, sync, settings, onboarding, accounts), plus `TransferService`,
 `TorrentService`, `BackupWorker`, `MediaObserver`, `PlayerActivity`.
 
-## Data flow (F0)
+## Data flow (F5)
 
 ```
-Compose UI ──UniFFI──> tg-ffi ──> tg-core-types
+KeyStoreVault ──master key──> tg-ffi::open_metadata ──> file name
+Compose UI ──> DriveViewModel ──> StoreDriveRepository ──> IndexBridge
+        ──UniFFI IndexHandle──> tg-ffi ──> tg-store (SQLite) ──> StoredFile
+        ──> StoredFileMapper + MetaDecryptor ──> DriveFile ──> DriveScreen
 ```
+
+`MainActivity` builds one `KeyStoreVault` and one `StoreDriveRepository` for the
+process lifetime; `DriveViewModel.refresh()` runs the repository on
+`Dispatchers.IO`. The master key is used only to decrypt names; the index rows
+stay encrypted at rest.
 
 Later: UI ──> tg-ffi ──> tg-transfer ──> tg-telegram / tg-chunk / tg-botpool
                      └──> tg-stream (loopback HTTP) ──> Media3

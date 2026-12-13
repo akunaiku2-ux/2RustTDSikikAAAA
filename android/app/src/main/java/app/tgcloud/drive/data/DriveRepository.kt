@@ -7,11 +7,9 @@ interface DriveRepository {
 }
 
 /**
- * Stand-in used by the F4 shell.
+ * An empty source, used by previews and tests.
  *
- * The real implementation reads `tg-store` through the UniFFI bridge; that
- * bridge is added with the store wiring. Until then the drive list starts
- * empty rather than showing invented content.
+ * `StoreDriveRepository` is the production implementation.
  */
 object EmptyDriveRepository : DriveRepository {
     override suspend fun files(): List<DriveFile> = emptyList()
