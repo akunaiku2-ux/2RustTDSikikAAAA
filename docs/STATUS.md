@@ -214,11 +214,9 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (transport still pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49117634656
-- Run ID: `49117634656`, commit `ad67b8d28113d77ac3c004aca3a8e750d20fdd92`
-- Conclusion: `verify`, `rust-supply-chain`, `android-debug`, `apk-verify`
-  `success`; the `report` job failed (re-run requested, no per-run log yet).
-  Prior full-green run: `49115594480` (`3fadb92`).
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49119448307
+- Run ID: `49119448307`, commit `fe7684c529ef8796c3952f1b90247ae117fee19a`
+- Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -243,9 +241,14 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - The UI can see the outbox: `DriveRepository.pendingCount` →
   `IndexBridge.outboxCount` → `IndexHandle::outbox_count`, shown as a chip in
   the drive app bar when non-zero (English and Indonesian strings).
-- Rust tests total **265** (`tg-store` 30, `tg-index` 41, `tg-ffi` 11,
-  `tg-crypto` 27, `tg-server` 23); Kotlin JVM tests 22. APK 17,138,685 B,
-  under the 25 MiB budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+- The planner reaches the outbox: `tg_sync::outbox::queue_plan` maps plan
+  actions to store operations (folders, uploads, renames, deletes), skips
+  operations already pending, and leaves downloads and conflicts unqueued.
+  The store drains same-second entries in that order via `OutboxOp::rank`.
+- Rust tests total **270** (`tg-store` 31, `tg-sync` 17, `tg-index` 41,
+  `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23); Kotlin JVM tests 22. APK
+  17,191,865 B, under the 25 MiB budget, arm64-v8a, signed v2, lint
+  BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: the grammers transport that fills
   `RawMessage` from a real channel and drains the outbox.
 

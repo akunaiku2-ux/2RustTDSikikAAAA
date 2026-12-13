@@ -101,6 +101,14 @@ One pass over the union of index rows and channel messages:
 4. Emit an ordered operation list: create folders before files, uploads before
    renames, deletes last.
 
+`tg_sync::outbox::queue_plan` writes that list into the store outbox. A
+`Download` and a `Resolve` are not queued: a download is a local-side pull with
+nothing to confirm, and a conflict waits for the user. Re-planning an unchanged
+tree appends nothing, because an operation still pending for the same path is
+skipped; a completed operation is gone from the outbox, so it can be queued
+again. The store drains same-second entries in the same order
+(`OutboxOp::rank`).
+
 ## 5. Conflict policy
 
 Default is **keep both**: the local file is uploaded under a new name and the
