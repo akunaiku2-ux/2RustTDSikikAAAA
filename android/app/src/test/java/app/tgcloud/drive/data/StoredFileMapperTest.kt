@@ -10,7 +10,7 @@ class StoredFileMapperTest {
     private fun row(
         id: Long = 7,
         nameBlob: ByteArray = byteArrayOf(1),
-        syncState: StoredSyncState = StoredSyncState.Pending,
+        syncState: StoredSyncState = StoredSyncState.PENDING,
     ) = StoredFile(
         id = id,
         nameBlob = nameBlob,
@@ -43,11 +43,11 @@ class StoredFileMapperTest {
     fun every_stored_state_has_a_presentation_state() {
         assertEquals(
             SyncState.SYNCED,
-            toDriveFile(row(syncState = StoredSyncState.Synced), decrypt).syncState,
+            toDriveFile(row(syncState = StoredSyncState.SYNCED), decrypt).syncState,
         )
         assertEquals(
             SyncState.ERROR,
-            toDriveFile(row(syncState = StoredSyncState.Error), decrypt).syncState,
+            toDriveFile(row(syncState = StoredSyncState.ERROR), decrypt).syncState,
         )
     }
 

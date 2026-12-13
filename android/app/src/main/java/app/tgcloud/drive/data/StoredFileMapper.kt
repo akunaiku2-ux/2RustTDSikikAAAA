@@ -28,9 +28,9 @@ fun toDriveFile(row: StoredFile, decrypt: MetaDecryptor): DriveFile {
         sizeBytes = row.size,
         partCount = row.partCount.toInt(),
         syncState = when (row.syncState) {
-            StoredSyncState.Synced -> SyncState.SYNCED
-            StoredSyncState.Pending -> SyncState.PENDING
-            StoredSyncState.Error -> SyncState.ERROR
+            StoredSyncState.SYNCED -> SyncState.SYNCED
+            StoredSyncState.PENDING -> SyncState.PENDING
+            StoredSyncState.ERROR -> SyncState.ERROR
         },
     )
 }

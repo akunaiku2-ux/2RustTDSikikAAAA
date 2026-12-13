@@ -16,6 +16,9 @@ class IndexBridge private constructor(private val handle: IndexHandle) {
     /** Number of indexed files. */
     fun count(): Long = handle.count()
 
+    /** One row, or `null` when it does not exist. */
+    fun file(id: Long): StoredFile? = handle.file(id)
+
     /** Every indexed file, newest modification first. */
     fun files(): List<StoredFile> = handle.listFiles()
 
