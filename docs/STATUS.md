@@ -86,12 +86,24 @@ All four F2 spikes are now implemented and green. F2 is complete.
   dependency-resolution failures (run `49072027983` failed on a plugin-marker
   fetch, `49072796394` green)
 
+**F3: transfer queue and resume planning DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49075172406
+- Run ID: `49075172406`, commit `0dc6cba8056965e3762da07d95d8f2d83e4d6a99`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-transfer` — 21 tests: per-part chunk counters, exact byte
+  accounting for a partially sent part, resume step planning across parts,
+  state machine, per-kind concurrency limits, queue operations
+- `crates/tg-ffi` — adds `TransferState`, `can_transition()`,
+  `max_active_uploads()`, `max_active_downloads()`, `chunks_in_part()`
+- Rust tests total 109; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
-- [ ] F3 core crates (key hierarchy + chunk/manifest done; store/transfer/stream next)
+- [ ] F3 core crates (keys, chunk/manifest, transfer queue done; store/stream/telegram next)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance

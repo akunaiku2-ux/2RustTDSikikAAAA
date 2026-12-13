@@ -16,9 +16,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49072796394
-- Run ID: `49072796394`
-- Commit: `6fa30d284344017a13673610e14e99ffcd0b0dad`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49075172406
+- Run ID: `49075172406`
+- Commit: `0dc6cba8056965e3762da07d95d8f2d83e4d6a99`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
@@ -26,14 +26,15 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
 | `tg-chunk` | 22 | ok | 0.00 s |
-| `tg-core-keys` | 14 | ok | 10.79 s |
+| `tg-core-keys` | 14 | ok | 11.31 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
 | `tg-crypto` | 16 | ok | 14.18 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
+| `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **88** | | |
+| **total** | **109** | | |
 
 ## Kotlin results
 
@@ -74,6 +75,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49070776515` | clippy `assert_eq!` on a bool | `assert!(!...)` |
 | `49071379757` | test expectations hard-coded tiny chunk counts | compute `MAX_PART.div_ceil(MTPROTO_CHUNK_SIZE)` |
 | `49072027983` | `android-debug` failed to resolve the Kotlin compose plugin marker (transient) | Gradle steps retry up to 3× |
+| `49073805547` | `(same, same)` bound twice in a match pattern (E0416) | `if from == to { return true }` + `matches!` |
+| `49074039037` | clippy `assert_eq!` on a bool | `assert!(...)` |
+| `49074613328` | `remove` deleted a running transfer and then reported an error | state checked before removal |
 
 ## Not tested
 
