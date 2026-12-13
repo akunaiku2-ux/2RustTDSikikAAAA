@@ -17,7 +17,7 @@ not estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | `tg-index` test suite (32 tests, includes a live in-memory `Store` reconcile and the caption protocol) | 0.00 s | `reports/49112958597.md`; reconciler and caption parsing are pure |
 | `tg-server` test suite (23 tests, includes an 8 MiB stream, a real socket round trip and `FileContent` over an envelope file) | 0.54 s | `reports/49112958597.md`; dominated by the tokio runtime, not by I/O |
 | `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
-| Debug APK size | 17,196,217 B (16.4 MiB) | `apk-verify.log`, run `49140902882` (17,191,865 B at `49134175439` (17,138,685 B at `49112958597`; 14,636,965 B at `49088911309` when the F5 store bridge linked SQLite in). The grammers transport adds **0 B**: `tg-ffi` does not depend on `tg-telegram`, so it stays out of the APK |
+| Debug APK size | 17,196,217 B (16.4 MiB) | `apk-verify.log`, run `49143135686` (unchanged by the upload picker; 17,191,865 B at `49134175439` (17,191,865 B at `49134175439` (17,138,685 B at `49112958597`; 14,636,965 B at `49088911309` when the F5 store bridge linked SQLite in). The grammers transport adds **0 B**: `tg-ffi` does not depend on `tg-telegram`, so it stays out of the APK |
 | `lib/arm64-v8a/libtg_ffi.so` | 785,704 B | `unzip -l` in `apk-verify.log` (544,864 B at F0) |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
 | CI total (5 jobs) | ~5–6 min | Actions run timings |

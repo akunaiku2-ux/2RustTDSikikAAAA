@@ -214,8 +214,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49140902882
-- Run ID: `49140902882`, commit `eb8d6e81294ba1755d38a2299ba070af48419850`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49143135686
+- Run ID: `49143135686`, commit `fa2230141087b1f409854817e1778b9c2737dcad`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -253,6 +253,10 @@ All four F2 spikes are now implemented and green. F2 is complete.
   a second native `sqlite3` that cargo rejects next to `rusqlite`'s bundled
   `libsqlite3-sys`. The workspace patches in `vendor/sqlite`, a documented
   stand-in whose operations all fail; the app uses the file session only.
+- The upload action is wired: the FAB opens the document picker, copies the
+  choice into the cache and queues an upload outbox row (drive path + local
+  file); the pending chip reflects it. `DriveRepository.queueUpload` →
+  `IndexBridge.queueUpload` → `IndexHandle::push_outbox`.
 - The outbox carries a payload (schema v2 → v3, altered in place on open):
   a rename's old path or an upload's local file. `push_outbox` takes it and the
   FFI exposes it, so a producer can now describe those two operations.
