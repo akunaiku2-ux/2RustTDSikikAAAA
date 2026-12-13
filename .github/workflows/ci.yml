@@ -73,7 +73,11 @@ jobs:
         # new crate/dependency before that workflow has run.
         run: |
           test -f Cargo.lock || cargo generate-lockfile
-          cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+          {
+            cargo update --workspace --locked
+          } > "$GITHUB_WORKSPACE/ci-logs/lock.log" 2>&1 || {
+            cargo update --workspace >> "$GITHUB_WORKSPACE/ci-logs/lock.log" 2>&1
+          }
       - name: Gradle retry helper
         # A fresh runner downloads the plugin marker and every dependency on each
         # run; a brief network hiccup then fails the whole job. Retry the
