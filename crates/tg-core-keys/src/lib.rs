@@ -107,7 +107,7 @@ impl DerivedKey {
 
     /// The key bytes.
     pub fn as_slice(&self) -> &[u8] {
-        &self.0
+        self.0.as_slice()
     }
 }
 
@@ -175,7 +175,7 @@ pub fn wrap_key(file_key: &DerivedKey, content: &DerivedKey) -> Result<Vec<u8>, 
     let record = cipher
         .encrypt(
             &XNonce::try_from(nonce.as_slice()).map_err(|_| KeyError::DerivedLength)?,
-            file_key.as_slice().as_slice(),
+            file_key.as_slice(),
         )
         .map_err(|_| KeyError::Authentication)?;
 

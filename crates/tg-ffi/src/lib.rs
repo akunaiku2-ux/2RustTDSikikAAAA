@@ -10,7 +10,7 @@
 #![deny(unsafe_code)]
 
 use tg_core_keys::{
-    ARGON2_M_COST, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN, SALT_LEN, part_size_for as plan_part_size,
+    part_size_for as plan_part_size, ARGON2_M_COST, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN, SALT_LEN,
 };
 use tg_core_types::ByteSize;
 use uniffi::export;
