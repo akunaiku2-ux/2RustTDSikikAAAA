@@ -214,9 +214,10 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (transport still pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49112958597
-- Run ID: `49112958597`, commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`
-- Conclusion: `success` (all five jobs)
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49115594480
+- Run ID: `49115594480`, commit `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`
+- Conclusion: `success` (all five jobs); the outbox/caption/FileContent work
+  landed in `49112958597` (`a62c79c`)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -233,7 +234,12 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - `tg-server` grew `FileContent`, a `Content` source over an envelope on disk,
   so a downloaded file plays through the loopback server with no network round
   trip and no full-file buffering. Its manifest is one part covering the file.
-- Rust tests total **253** (`tg-store` 30, `tg-index` 32, `tg-crypto` 27,
+- `tg-index` gained `repair`, which closes the loop from a report to a safe
+  store write: exactly two writes, nothing deleted. A `Missing` part's message
+  id is cleared only under `ScanScope::Complete` (a partial listing cannot
+  prove a message is gone), and a file with a mismatch or a structural problem
+  is marked `Error`. `tg-store` gained `clear_part_message`.
+- Rust tests total **262** (`tg-store` 30, `tg-index` 41, `tg-crypto` 27,
   `tg-server` 23); Kotlin JVM tests 21. APK 17,138,685 B, under the 25 MiB
   budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: the grammers transport that fills

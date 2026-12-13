@@ -18,10 +18,10 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
 | `tg-sync` | 13 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved |
 | `tg-store` | 30 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection; outbox: empty, oldest-first, empty path, deferred deadline, deadline == now, `mark_failed` attempt count and error, idempotent `done`, limit, op round trip, unknown op reported |
-| `tg-index` | 32 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel; captions: round trip, path containing the separator, another app's caption, missing fields, empty path, negative and non-numeric counts, bad digest, `scan_messages` skip/error split, empty listing, caption→part, parsed view fed to `scan_issues` |
+| `tg-index` | 41 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel; captions: round trip, path containing the separator, another app's caption, missing fields, empty path, negative and non-numeric counts, bad digest, `scan_messages` skip/error split, empty listing, caption→part, parsed view fed to `scan_issues`; repair: complete scan clears a missing message, partial scan defers, mismatch/inconsistent mark Error, clean report and unconfirmed/orphan cause no write, no row is deleted, one file marked once |
 | `tg-server` | 23 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip; `FileContent`: envelope streamed over a socket (full, ranged, suffix), unknown id 404, single-part manifest verifies, direct chunk reads, wrong key, bad envelope |
 | `tg-ffi` | 8 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key |
-| **total** | **253** | |
+| **total** | **262** | |
 
 ## Kotlin JVM tests
 
@@ -54,11 +54,14 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49112958597` (commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`),
-  conclusion `success`: **253 Rust tests** plus Kotlin `FormatTest` 5/5,
+- Run `49115594480` (commit `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`),
+  conclusion `success`: **262 Rust tests** plus Kotlin `FormatTest` 5/5,
   `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7, lint
-  BUILD SUCCESSFUL. APK 17,138,685 B, arm64-v8a only, zipalign OK, apksigner v2
-  Verifies, size budget 17,138,685 / 26,214,400 B. Log: `reports/49112958597.md`.
+  BUILD SUCCESSFUL. Log: `reports/49115594480.md`.
+- Earlier green run `49112958597` (commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`),
+  conclusion `success`: **253 Rust tests**. APK 17,138,685 B, arm64-v8a only,
+  zipalign OK, apksigner v2 Verifies, size budget 17,138,685 / 26,214,400 B.
+  Log: `reports/49112958597.md`.
 - Earlier green run `49098705092` (commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`),
   conclusion `success`: **213 Rust tests**.
   APK 17,137,405 B, arm64-v8a only, `libtg_ffi.so` 3,253,376 B, zipalign OK,

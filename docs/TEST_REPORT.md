@@ -29,7 +29,7 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-core-keys` | 23 | ok | 8.37 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
 | `tg-crypto` | 27 | ok | 8.46 s |
-| `tg-index` | 32 | ok | 0.00 s |
+| `tg-index` | 41 | ok | 0.01 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-server` | 23 | ok | 0.54 s |
 | `tg-store` | 30 | ok | 0.02 s |
@@ -39,15 +39,15 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 8 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **253** | | |
+| **total** | **262** | | |
 
-Run `49112958597`, commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`. Log:
-`reports/49112958597.md`.
+Run `49115594480`, commit `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`. Log:
+`reports/49115594480.md`.
 
-Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (8.37 s),
-`tg-core-types` 15, `tg-crypto` 27 (8.46 s), `tg-ffi` 8, `tg-index` 32,
-`tg-pool` 8, `tg-server` 23 (0.54 s), `tg-store` 30 (0.02 s), `tg-stream` 18,
-`tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **253**.
+Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (8.10 s),
+`tg-core-types` 15, `tg-crypto` 27 (8.41 s), `tg-ffi` 8, `tg-index` 41
+(0.01 s), `tg-pool` 8, `tg-server` 23 (0.60 s), `tg-store` 30 (0.02 s),
+`tg-stream` 18, `tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **262**.
 
 ## Kotlin results
 

@@ -107,6 +107,20 @@ Default is **keep both**: the local file is uploaded under a new name and the
 remote file is kept. The user may instead choose "keep local" or "keep remote".
 No automatic silent overwrite.
 
+### 5.1 Repair
+
+A reconciliation report turns into at most two store writes, and never a delete:
+
+- a part the index points at that a **complete** scan did not see has its
+  message id cleared, so it is planned again. A partial scan cannot prove the
+  message is gone, so it defers instead;
+- a file with a size/digest mismatch, or a structural problem (declared vs
+  actual part count, part sizes not summing to the file size, a wrong part
+  count, a negative value, a malformed digest) is marked `Error` so the UI
+  stops presenting it as synced.
+
+Implemented by `tg_index::repair` with `ScanScope`.
+
 ## 6. Offline behaviour
 
 - While offline the planner still runs and fills the outbox; nothing is sent.
