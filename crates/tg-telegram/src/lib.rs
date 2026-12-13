@@ -202,9 +202,18 @@ pub fn advance(from: AuthState, to: AuthState) -> Result<AuthState, AuthError> {
     let legal = matches!(
         (&from, &to),
         (AuthState::Fresh, AuthState::CodeRequested { .. })
-            | (AuthState::CodeRequested { .. }, AuthState::PasswordRequired { .. })
-            | (AuthState::CodeRequested { .. }, AuthState::Authorized { .. })
-            | (AuthState::PasswordRequired { .. }, AuthState::Authorized { .. })
+            | (
+                AuthState::CodeRequested { .. },
+                AuthState::PasswordRequired { .. }
+            )
+            | (
+                AuthState::CodeRequested { .. },
+                AuthState::Authorized { .. }
+            )
+            | (
+                AuthState::PasswordRequired { .. },
+                AuthState::Authorized { .. }
+            )
             | (_, AuthState::Failed { .. })
     );
     if legal {
