@@ -43,6 +43,23 @@ CREATE TABLE outbox (
 );
 ```
 
+### 2.1 Caption protocol
+
+A channel part is joined to an index row by Telegram **message id**. The only
+place the rest of the facts can travel is the message caption:
+
+```text
+TGCLD1|<path>|<part_index>|<size>|<sha256>
+```
+
+- The fields are read from the right, so a path may contain `|`.
+- `part_index` is zero-based; `size` is the plaintext part size; `sha256` is
+  64 hex characters of the plaintext part.
+- A caption that does not start with `TGCLD1` belongs to another app and is
+  skipped. A `TGCLD1` caption that is malformed is an error, because silently
+  dropping it would hide a part the index still points at.
+- Implemented by `tg_index::{format_caption, parse_caption, scan_messages}`.
+
 ## 3. Status machine
 
 ```

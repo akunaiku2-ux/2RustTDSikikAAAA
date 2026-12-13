@@ -26,28 +26,28 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
 | `tg-chunk` | 22 | ok | 0.00 s |
-| `tg-core-keys` | 23 | ok | 6.46 s |
+| `tg-core-keys` | 23 | ok | 8.37 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
-| `tg-crypto` | 16 | ok | 8.40 s |
-| `tg-index` | 19 | ok | 0.00 s |
+| `tg-crypto` | 27 | ok | 8.46 s |
+| `tg-index` | 32 | ok | 0.00 s |
 | `tg-pool` | 8 | ok | 0.00 s |
-| `tg-server` | 17 | ok | 0.87 s |
-| `tg-store` | 20 | ok | 0.01 s |
+| `tg-server` | 23 | ok | 0.54 s |
+| `tg-store` | 30 | ok | 0.02 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-telegram` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 8 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **213** | | |
+| **total** | **253** | | |
 
-Run `49098705092`, commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`. Log:
-`reports/49098705092.md`.
+Run `49112958597`, commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`. Log:
+`reports/49112958597.md`.
 
-Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (6.46 s),
-`tg-core-types` 15, `tg-crypto` 16 (6.90 s), `tg-ffi` 8, `tg-index` 19,
-`tg-pool` 8, `tg-server` 17 (0.41 s), `tg-store` 20 (0.01 s), `tg-stream` 18,
-`tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **213**.
+Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (8.37 s),
+`tg-core-types` 15, `tg-crypto` 27 (8.46 s), `tg-ffi` 8, `tg-index` 32,
+`tg-pool` 8, `tg-server` 23 (0.54 s), `tg-store` 30 (0.02 s), `tg-stream` 18,
+`tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **253**.
 
 ## Kotlin results
 

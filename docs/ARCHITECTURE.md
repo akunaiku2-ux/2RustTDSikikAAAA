@@ -20,17 +20,17 @@ cross-checked for `aarch64-linux-android`.
 | `tg-core-types` | shared DTOs (`ByteSize`, RFC 9110 range selection) | done F2 |
 | `tg-core-keys` | master/index/content key hierarchy, key wrap, Argon2id backup | done F3 |
 | `tg-chunk` | part/chunk planning, versioned manifest, SHA-256 | done F3 |
-| `tg-crypto` | chunked XChaCha20-Poly1305 envelope with header MAC | done F2 |
+| `tg-crypto` | chunked XChaCha20-Poly1305 envelope with header MAC; `ChunkReader` random access | done F2, F7 |
 | `tg-pool` | multi-bot least-loaded scheduler | done F2 |
 | `tg-sync` | three-way sync planner (pure) | done F2 |
 | `tg-transfer` | queue, state machine, resume planning | done F3 |
 | `tg-stream` | HTTP Range → part/chunk read plan | done F3 |
 | `tg-telegram` | flood backoff + login state machine; grammers transport in F7 | done F3 (policy) |
-| `tg-store` | SQLite index: schema v1 (`files`/`parts`/`oplog`), WAL, `fsck` | done F3 |
-| `tg-index` | channel reconciler + read-only facade over `tg-store` | done F3 |
+| `tg-store` | SQLite index: schema v2 (`files`/`parts`/`oplog`/`outbox`), WAL, `fsck` | done F3, F7 |
+| `tg-index` | channel reconciler, `TGCLD1` caption protocol, read-only facade over `tg-store` | done F3, F7 |
 | `tg-ffi` | UniFFI surface | done F0 |
 | `uniffi-bindgen` | workspace-local binding generator | done F0 |
-| `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token) | done F4 |
+| `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token); `FileContent` over a local envelope | done F4, F7 |
 | `tg-cache` | LRU caches, quotas | planned F4 |
 | `tg-backup` | automatic backup | planned F5 |
 | `tg-fetch` | HTTP(S) link download | planned F6 |

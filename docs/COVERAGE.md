@@ -1,6 +1,6 @@
 # COVERAGE
 
-Last updated: 2026-12-13 (F5: the drive list reads the on-device index).
+Last updated: 2026-12-13 (F5 done; F7: outbox, caption protocol, local playback).
 
 ## Rust unit tests (JVM-side tests are in the Android section)
 
@@ -9,7 +9,7 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | Crate | Tests | What they cover |
 | --- | --- | --- |
 | `tg-core-types` | 15 | `ByteSize` display/default, RFC 9110 range selection (open-ended, bounded, clamped end, suffix, unsatisfiable, zero size, reversed, multipart fallback, malformed fallback, `Content-Range`) |
-| `tg-crypto` | 16 | empty/small/multi-chunk round trips, header MAC, wrong key, tampered ciphertext, tampered header, bad magic, truncation, single-chunk seek, multi-chunk seek, zero chunk size, key length, generated keys differ, ciphertext ≠ plaintext |
+| `tg-crypto` | 27 | empty/small/multi-chunk round trips, header MAC, wrong key, tampered ciphertext, tampered header, bad magic, truncation, single-chunk seek, multi-chunk seek, zero chunk size, key length, generated keys differ, ciphertext ≠ plaintext; `ChunkReader`: per-chunk reads, ranges spanning chunks, offset→chunk mapping, wrong key, out-of-range, truncated record, short file, altered header, empty file, single chunk, header exposure |
 | `tg-core-keys` | 23 | HKDF purpose separation, key wrap/unwrap round trip, wrong content key, tampered wrap, truncated wrap, unknown version/suite, backup round trip + fresh salt, wrong passphrase, tampered backup, truncated backup, salt-sensitive derivation, part-size ceiling |
 | `tg-chunk` | 22 | part planning (zero/small/exact/non-multiple/contiguity), MTProto chunk planning, whole-file chunk coverage, part-index lookup, SHA-256 known vector, incremental hasher, manifest JSON round trip, `chunks_for_part`, part-count/empty-name/overlong-name/size/gap/hash/version/JSON rejection, zero-size manifest |
 | `tg-transfer` | 21 | chunk counts, per-part byte accounting (including a partial last chunk), resume step planning, multi-part ordering, agreement with `tg-chunk` geometry, state machine legal/illegal moves, terminal/slot predicates, per-kind concurrency limits, slot release, duplicate/empty-name rejection, unknown-id and illegal-transition rejection, chunk recording + auto-complete, queue removal only when not running |
@@ -17,11 +17,11 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-telegram` | 13 | `FLOOD_WAIT_X` / `FLOOD_PREMIUM_WAIT_X` parsing, flood-wait override, exponential backoff, cap, clamped jitter, give-up threshold, phone validation, happy login path, passwordless login, invalid phone, illegal transitions, terminal states, `Failed` reachable from any active state |
 | `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
 | `tg-sync` | 13 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved |
-| `tg-store` | 20 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection |
-| `tg-index` | 19 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel |
-| `tg-server` | 17 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip |
+| `tg-store` | 30 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection; outbox: empty, oldest-first, empty path, deferred deadline, deadline == now, `mark_failed` attempt count and error, idempotent `done`, limit, op round trip, unknown op reported |
+| `tg-index` | 32 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel; captions: round trip, path containing the separator, another app's caption, missing fields, empty path, negative and non-numeric counts, bad digest, `scan_messages` skip/error split, empty listing, caption→part, parsed view fed to `scan_issues` |
+| `tg-server` | 23 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip; `FileContent`: envelope streamed over a socket (full, ranged, suffix), unknown id 404, single-part manifest verifies, direct chunk reads, wrong key, bad envelope |
 | `tg-ffi` | 8 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key |
-| **total** | **213** | |
+| **total** | **253** | |
 
 ## Kotlin JVM tests
 
@@ -37,11 +37,11 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 ## Not covered yet
 
 - No test talks to Telegram: `tg-telegram` covers only the flood-backoff and
-  login state policy. Real MTProto behaviour is
-  [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
+  login state policy, and the caption protocol is tested against parsed
+  strings. Real MTProto behaviour is [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
 - No Android Keystore interaction yet: the vault unwraps the master key on the
   Kotlin side and passes it in. [BELUM DIVERIFIKASI DI PERANGKAT]
-- `tg-server` is tested against an in-memory `Content` source; a
+- `tg-server` has a local `FileContent` source and an in-memory test source; a
   Telegram-backed source (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 - The Compose screen is not covered by an instrumented test yet
   [BELUM DIVERIFIKASI DI PERANGKAT]; only the pure state mapping is unit-tested.
@@ -54,10 +54,13 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49098705092` (commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`),
-  conclusion `success`: **213 Rust tests** plus Kotlin `FormatTest` 5/5,
+- Run `49112958597` (commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`),
+  conclusion `success`: **253 Rust tests** plus Kotlin `FormatTest` 5/5,
   `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7, lint
-  BUILD SUCCESSFUL.
+  BUILD SUCCESSFUL. APK 17,138,685 B, arm64-v8a only, zipalign OK, apksigner v2
+  Verifies, size budget 17,138,685 / 26,214,400 B. Log: `reports/49112958597.md`.
+- Earlier green run `49098705092` (commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`),
+  conclusion `success`: **213 Rust tests**.
   APK 17,137,405 B, arm64-v8a only, `libtg_ffi.so` 3,253,376 B, zipalign OK,
   apksigner v2 Verifies. Log: `reports/49098705092.md`.
 - Earlier green run `49090487274` (commit `24b23ab`), conclusion `success`:

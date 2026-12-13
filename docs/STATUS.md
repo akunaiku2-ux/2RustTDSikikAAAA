@@ -212,6 +212,33 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - F6: `apk-verify` now fails when the debug APK is not below the 25 MiB budget
   from `docs/PERFORMANCE.md` (17,137,405 B at run `49101227248`).
 
+**F7: integration pieces DONE (transport still pending).**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49112958597
+- Run ID: `49112958597`, commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`
+- Conclusion: `success` (all five jobs)
+- `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
+  `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
+  `due_outbox` (honours `not_before`, drains in `created_at` order),
+  `outbox_mark_failed` (attempts + `last_error` + deadline), `outbox_done`.
+  Schema version 1 → 2, created idempotently so an existing database migrates
+  on open.
+- `tg-index` grew the **caption protocol**: `TGCLD1|path|part|size|sha256`,
+  parsed from the right so a path may contain `|`. `format_caption` /
+  `parse_caption` / `CaptionError` / `RawMessage` / `scan_messages`, which
+  skips captions that are not ours and fails on one that is ours but malformed.
+- `tg-crypto` grew `ChunkReader`: verifies the header once, then seeks to one
+  record and decrypts exactly that chunk; `read_range` decrypts only the chunks
+  a range touches. This is the primitive that makes a seek cheap.
+- `tg-server` grew `FileContent`, a `Content` source over an envelope on disk,
+  so a downloaded file plays through the loopback server with no network round
+  trip and no full-file buffering. Its manifest is one part covering the file.
+- Rust tests total **253** (`tg-store` 30, `tg-index` 32, `tg-crypto` 27,
+  `tg-server` 23); Kotlin JVM tests 21. APK 17,138,685 B, under the 25 MiB
+  budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+- Still [BELUM DIVERIFIKASI DI PERANGKAT]: the grammers transport that fills
+  `RawMessage` from a real channel and drains the outbox.
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
@@ -221,7 +248,7 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - [x] F4 UI shell (loopback streaming server + Compose drive list)
 - [ ] F5 device measurements (bridge + vault are in; measurement pending)
 - [ ] F6 performance
-- [ ] F7 integration
+- [ ] F7 integration (caption protocol, outbox, local playback in; grammers transport pending)
 - [ ] F8 release
 - [ ] F9 hardening
 
