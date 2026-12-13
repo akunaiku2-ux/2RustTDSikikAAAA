@@ -331,7 +331,8 @@ mod tests {
         let plan = plan_response(&manifest, Some(&format!("bytes={start}-")));
         assert_eq!(plan.status, STATUS_PARTIAL);
         assert!(plan.reads.iter().all(|r| r.part_index == 1));
-        assert_eq!(plan.reads.len() as u64, tg_chunk::chunks_in_part(10));
+        // The last part is 10 bytes, so it is a single chunk.
+        assert_eq!(plan.reads.len(), 1);
     }
 
     #[test]
