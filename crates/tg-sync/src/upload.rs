@@ -74,8 +74,31 @@ impl From<std::io::Error> for UploadError {
 /// Returns [`UploadError::ShortRead`] when the source ends early,
 /// [`UploadError::Crypto`] when the stream overruns the declared length or the
 /// envelope cannot be written, and [`UploadError::Caption`] when the part cannot
-/// be described by a caption.
+/// be described by a caption. A partial envelope left by a failure is removed.
 pub fn prepare_part(
+    source: &mut impl Read,
+    key: &Key,
+    drive_path: &str,
+    part_index: i64,
+    plaintext_len: u64,
+    envelope_path: &Path,
+) -> Result<PreparedPart, UploadError> {
+    let result = prepare_part_inner(
+        source,
+        key,
+        drive_path,
+        part_index,
+        plaintext_len,
+        envelope_path,
+    );
+    if result.is_err() {
+        // A partial envelope is never a usable artifact.
+        let _ = std::fs::remove_file(envelope_path);
+    }
+    result
+}
+
+fn prepare_part_inner(
     source: &mut impl Read,
     key: &Key,
     drive_path: &str,
@@ -99,14 +122,13 @@ pub fn prepare_part(
         hasher.update(bytes);
         read_total += filled as u64;
     }
-    sealer.finish()?;
-
     if read_total != plaintext_len {
         return Err(UploadError::ShortRead {
             expected: plaintext_len,
             actual: read_total,
         });
     }
+    sealer.finish()?;
 
     let sha256 = hasher.finalize_hex();
     let size = i64::try_from(plaintext_len).map_err(|_| UploadError::TooLarge(plaintext_len))?;
