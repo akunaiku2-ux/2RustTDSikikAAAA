@@ -93,6 +93,21 @@ jobs:
           exit 1
           EOF
           chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
+      - name: Cross C toolchain (aarch64 linux)
+        # libsqlite3-sys compiles the SQLite amalgamation for every target, so
+        # the `aarch64-unknown-linux-gnu` check needs a real cross compiler.
+        run: |
+          set -euo pipefail
+          if [ ! -x /usr/bin/aarch64-linux-gnu-gcc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends \
+              gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          fi
+          {
+            echo "CC_aarch64_unknown_linux_gnu=/usr/bin/aarch64-linux-gnu-gcc"
+            echo "AR_aarch64_unknown_linux_gnu=/usr/bin/aarch64-linux-gnu-ar"
+          } >> "$GITHUB_ENV"
+
       - name: Format
         run: |
           set -o pipefail
