@@ -16,9 +16,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49076817679
-- Run ID: `49076817679`
-- Commit: `6f88553f9ca480be84f420c24fd112bc0067484d`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49079141163
+- Run ID: `49079141163`
+- Commit: `3ce0027861a8f997f99972913f9848b02735804d`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
@@ -32,10 +32,11 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
+| `tg-telegram` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **127** | | |
+| **total** | **140** | | |
 
 ## Kotlin results
 
@@ -81,6 +82,8 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49074613328` | `remove` deleted a running transfer and then reported an error | state checked before removal |
 | `49075913748` | `tg_chunk::chunks_in_part` does not exist (it lives in `tg-transfer`) | inline expectation |
 | `49076352724` | two stream tests asserted chunk starts as if they were request bounds | assert the intersection instead |
+| `49077902245` | `FloodPolicy` derived `Eq` with an `f64` field | `PartialEq` only |
+| `49078303149` | clippy: derivable `Default`, match-as-`matches!` | `#[derive(Default)]`, `matches!` |
 
 ## Not tested
 

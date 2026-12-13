@@ -23,7 +23,7 @@ cross-checked for `aarch64-linux-android`.
 | `tg-transfer` | queue, state machine, resume planning | F3 |
 | `tg-stream` | HTTP Range → part/chunk read plan (server in F4) | F3 |
 | `tg-store` | SQLite (WAL, FTS5) | planned F3 |
-| `tg-telegram` | `TgClient` trait, grammers/TDLib, sessions, DC, login | planned F2/F3 |
+| `tg-telegram` | flood backoff + login state machine now; `TgClient`/grammers transport in F7 | F3 (policy) |
 | `tg-botpool` | multi-bot scheduler, anti-FloodWait | planned F3 |
 | `tg-index` | local index + channel snapshot/oplog, fsck | planned F4 |
 | `tg-sync` | HLC conflicts, folder sync | planned F5 |

@@ -108,12 +108,24 @@ All four F2 spikes are now implemented and green. F2 is complete.
   (whole-chunk read range + the intersection to send), so a player can seek
 - Rust tests total 127; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
 
+**F3: Telegram policy layer DONE (flood backoff + login state machine).**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49079141163
+- Run ID: `49079141163`, commit `3ce0027861a8f997f99972913f9848b02735804d`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-telegram` — 13 tests: `FLOOD_WAIT_X` parsing, flood-wait override,
+  exponential backoff with a cap and clamped jitter, give-up threshold, phone
+  validation, and the login state machine (including illegal transitions)
+- Deliberately no grammers dependency yet: the `grammers` transport is F7 and
+  is gated on real credentials; the policy it needs is proven here first
+- Rust tests total 140; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
-- [ ] F3 core crates (keys, chunk/manifest, transfer queue, stream planner done; store/telegram/index next)
+- [ ] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy done; store/index next)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance
