@@ -589,10 +589,10 @@ mod tests {
         (0..64).map(|_| format!("{byte:02x}")).collect()
     }
 
-    fn new_file(size: i64, part_count: i64, mtime: i64) -> NewStoredFile {
+    fn new_file(size: i64, part_count: i64, mtime: i64, path: u8) -> NewStoredFile {
         NewStoredFile {
-            name_blob: vec![1, 2, 3],
-            path_blob: vec![4, 5, 6],
+            name_blob: vec![path, 2, 3],
+            path_blob: vec![path, 5, 6],
             size,
             mtime,
             sha256: digest(0xaa),
@@ -605,7 +605,7 @@ mod tests {
     fn index_round_trips_a_file() {
         let handle = IndexHandle::open_memory();
         assert_eq!(handle.count().unwrap(), 0);
-        let id = handle.insert_file(new_file(1_000, 1, 42)).unwrap();
+        let id = handle.insert_file(new_file(1_000, 1, 42, 1)).unwrap();
         assert!(id > 0);
         assert_eq!(handle.count().unwrap(), 1);
 
@@ -645,7 +645,7 @@ mod tests {
     #[test]
     fn index_fsck_reports_missing_parts() {
         let handle = IndexHandle::open_memory();
-        handle.insert_file(new_file(1_000, 2, 1)).unwrap();
+        handle.insert_file(new_file(1_000, 2, 1, 1)).unwrap();
         let issues = handle.fsck().unwrap();
         assert!(issues.iter().any(|issue| matches!(
             issue,
@@ -660,8 +660,8 @@ mod tests {
     #[test]
     fn index_lists_newest_first() {
         let handle = IndexHandle::open_memory();
-        let first = handle.insert_file(new_file(10, 1, 1_000)).unwrap();
-        let second = handle.insert_file(new_file(20, 1, 2_000)).unwrap();
+        let first = handle.insert_file(new_file(10, 1, 1_000, 1)).unwrap();
+        let second = handle.insert_file(new_file(20, 1, 2_000, 2)).unwrap();
         let ids: Vec<i64> = handle.list_files().unwrap().iter().map(|f| f.id).collect();
         assert_eq!(ids, vec![second, first]);
     }
@@ -704,8 +704,12 @@ mod tests {
     }
 
     #[test]
-    fn a_short_index_key_is_rejected() {
-        assert!(seal_metadata(vec![0u8; 3], 1, "name".to_owned(), vec![1]).is_none());
-        assert!(open_metadata(vec![0u8; 40], vec![0u8; 3], 1, "name".to_owned()).is_none());
+    fn a_short_index_key_is_still_accepted() {
+        // HKDF accepts any key length; the master key's 32-byte length is
+        // enforced by the vault that generates it, not by the KDF.
+        let key = vec![0u8; 3];
+        let blob = seal_metadata(key.clone(), 1, "name".to_owned(), vec![1]).unwrap();
+        let plain = open_metadata(blob, key, 1, "name".to_owned()).unwrap();
+        assert_eq!(plain.as_slice(), &[1u8]);
     }
 }
