@@ -1958,7 +1958,11 @@ dependencies = [
 name = "tg-sync"
 version = "0.1.0"
 dependencies = [
+ "tg-chunk",
+ "tg-crypto",
+ "tg-index",
  "tg-store",
+ "thiserror",
 ]
 
 [[package]]
