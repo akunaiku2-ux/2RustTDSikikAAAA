@@ -26,8 +26,13 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
         refresh()
     }
 
-    /** Queues a local file for upload, then shows the new pending count. */
-    fun upload(drivePath: String, localPath: String) {
+    /**
+     * Queues a local file for upload, then shows the new pending count.
+     *
+     * [onQueued] runs once the row is in the outbox, so a caller can start a
+     * drain that sees it.
+     */
+    fun upload(drivePath: String, localPath: String, onQueued: () -> Unit = {}) {
         if (_state.value.loading) return
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
@@ -35,6 +40,7 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
                 withContext(Dispatchers.IO) {
                     repository.queueUpload(drivePath, localPath)
                 }
+                onQueued()
                 val pending = withContext(Dispatchers.IO) {
                     runCatching { repository.pendingCount() }.getOrDefault(0L)
                 }

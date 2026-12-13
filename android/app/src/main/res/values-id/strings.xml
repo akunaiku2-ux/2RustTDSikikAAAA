@@ -14,4 +14,9 @@
     <string name="bridge_version">%1$s %2$s</string>
     <string name="pending_count">%1$d antrean</string>
     <string name="load_error">Tidak dapat memuat drive.</string>
+    <string name="sync_channel_name">Sinkronisasi</string>
+    <string name="sync_notification_title">Sinkronisasi TG Cloud</string>
+    <string name="sync_notification_body">Menunggu antrean dikosongkan.</string>
+    <string name="sync_notification_progress">%1$d dikonfirmasi</string>
+    <string name="sync_notification_failed">%1$d menunggu coba lagi</string>
 </resources>

@@ -16,6 +16,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import app.tgcloud.drive.data.IndexBridge
 import app.tgcloud.drive.data.KeyStoreVault
 import app.tgcloud.drive.data.StoreDriveRepository
+import app.tgcloud.drive.sync.SyncService
 import app.tgcloud.drive.ui.drive.DriveScreen
 import app.tgcloud.drive.ui.drive.DriveViewModel
 import app.tgcloud.drive.ui.theme.TGCloudTheme
@@ -40,7 +41,13 @@ class MainActivity : ComponentActivity() {
                     DriveScreen(
                         state = state,
                         onRefresh = driveViewModel::refresh,
-                        onUpload = driveViewModel::upload,
+                        onUpload = { drivePath, localPath ->
+                            driveViewModel.upload(drivePath, localPath) {
+                                // The row is queued; keep the drain alive even
+                                // if the user leaves the app.
+                                SyncService.start(applicationContext)
+                            }
+                        },
                     )
                 }
             }
