@@ -249,7 +249,7 @@ impl Action {
 }
 
 /// The outcome of a reconciliation.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Report {
     /// Decisions, in a deterministic order.
     pub actions: Vec<Action>,
