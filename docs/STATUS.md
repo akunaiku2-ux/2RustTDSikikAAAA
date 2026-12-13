@@ -214,9 +214,10 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49143135686
-- Run ID: `49143135686`, commit `fa2230141087b1f409854817e1778b9c2737dcad`
-- Conclusion: `success` (all five jobs)
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49145227097
+- Run ID: `49145227097`, commit `971efc217c7cfb1c979615d9e0f4a9ad03e331ff`
+- Conclusion: `success` (all five jobs; the first attempt's log upload failed and
+  was rerun with `gh run rerun --failed`)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -260,7 +261,11 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - The outbox carries a payload (schema v2 → v3, altered in place on open):
   a rename's old path or an upload's local file. `push_outbox` takes it and the
   FFI exposes it, so a producer can now describe those two operations.
-- Rust tests total **275** (`tg-store` 33, `tg-sync` 17, `tg-index` 41,
+- `tg-index`'s report can now say what still has to be uploaded:
+  `Report::pending_uploads` lists `(file_id, part_index)` for an unconfirmed
+  part (no message id) and for a part a complete repair just cleared. The sync
+  worker uses it as its work list.
+- Rust tests total **277** (`tg-store` 33, `tg-index` 43, `tg-sync` 17,
   `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23, `tg-telegram` 16); Kotlin JVM
   tests 22. APK 17,196,217 B, under the 25 MiB budget, arm64-v8a, signed v2,
   lint BUILD SUCCESSFUL.
@@ -275,7 +280,7 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - [x] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index)
 - [x] F4 UI shell (loopback streaming server + Compose drive list)
 - [ ] F5 device measurements (bridge + vault are in; measurement pending)
-- [ ] F6 performance
+- [ ] F6 performance (RAM/upload budget, cold start, foreground service)
 - [x] F7 integration (caption protocol, outbox, planner wiring, grammers transport in)
 - [ ] F8 release
 - [ ] F9 hardening
