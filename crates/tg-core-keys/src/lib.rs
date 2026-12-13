@@ -50,17 +50,15 @@ pub const SALT_LEN: usize = 16;
 pub const KEY_LEN: usize = 32;
 /// AEAD tag length.
 pub const TAG_LEN: usize = 16;
-/// Nonce length for the wrap cipher.
-pub const NONCE_LEN: usize = 12;
+/// Nonce length for the wrap cipher (XChaCha20-Poly1305 takes 24 bytes).
+pub const NONCE_LEN: usize = 24;
 
 /// Envelope version used by [`wrap_key`] and [`unwrap_key`].
 pub const WRAP_VERSION: u8 = 1;
-/// Cipher suite identifier for AES-256-GCM.
-pub const WRAP_SUITE_AES256GCM: u8 = 1;
 /// Cipher suite identifier for XChaCha20-Poly1305.
-pub const WRAP_SUITE_XCHACHA20_POLY1305: u8 = 2;
-/// Fixed wrap header length before the ciphertext.
-pub const WRAP_HEADER_LEN: usize = 14;
+pub const WRAP_SUITE_XCHACHA20_POLY1305: u8 = 1;
+/// Fixed wrap header length before the ciphertext: version + suite + nonce.
+pub const WRAP_HEADER_LEN: usize = 2 + NONCE_LEN;
 
 /// Errors from key derivation and wrapping.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -169,7 +167,7 @@ pub fn random_file_key() -> DerivedKey {
 
 /// Wraps a per-file key with the content key into a stored blob.
 ///
-/// The blob is `version || suite || nonce(12) || ciphertext || tag` and contains
+/// The blob is `version || suite || nonce(24) || ciphertext || tag` and contains
 /// no plaintext key material. Cipher suite choice is not a secret.
 pub fn wrap_key(file_key: &DerivedKey, content: &DerivedKey) -> Result<Vec<u8>, KeyError> {
     use chacha20poly1305::aead::Aead;
