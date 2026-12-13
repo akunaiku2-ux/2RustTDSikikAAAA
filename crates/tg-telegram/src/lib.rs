@@ -6,11 +6,13 @@
 //! * how long to wait after a `FLOOD_WAIT_X` error or a failed attempt, and
 //! * which login step may follow which.
 //!
-//! The `grammers` transport that consumes these decisions lands in F7; keeping
-//! the policy pure means it is fully unit-tested here without a network, an
-//! account or a secret.
+//! The `grammers` transport that consumes these decisions is in [`transport`];
+//! keeping the policy pure means it is fully unit-tested here without a network,
+//! an account or a secret.
 
 #![forbid(unsafe_code)]
+
+pub mod transport;
 
 use std::time::Duration;
 
