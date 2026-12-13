@@ -809,9 +809,7 @@ pub fn repair(
             | Action::BadDigest { file_id, .. } => {
                 marked.insert(*file_id);
             }
-            Action::Confirmed { .. }
-            | Action::Unconfirmed { .. }
-            | Action::Orphan { .. } => {}
+            Action::Confirmed { .. } | Action::Unconfirmed { .. } | Action::Orphan { .. } => {}
         }
     }
 
@@ -1516,7 +1514,9 @@ mod tests {
                 wrapped_key: vec![3],
             })
             .unwrap();
-        store.replace_parts(&[part(id, 0, size, message_id)]).unwrap();
+        store
+            .replace_parts(&[part(id, 0, size, message_id)])
+            .unwrap();
         (store, id)
     }
 
@@ -1537,7 +1537,10 @@ mod tests {
         assert_eq!(summary.marked_error, 0);
         assert_eq!(message_id_of(&store, id), None);
         // Clearing the message id does not by itself mark the file.
-        assert_eq!(store.get_file(id).unwrap().unwrap().sync_state, SyncState::Pending);
+        assert_eq!(
+            store.get_file(id).unwrap().unwrap().sync_state,
+            SyncState::Pending
+        );
     }
 
     #[test]
