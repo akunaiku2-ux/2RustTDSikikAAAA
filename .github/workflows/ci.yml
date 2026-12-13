@@ -9,6 +9,7 @@ on:
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
+      - "vendor/**"
       - ".github/**"
   pull_request:
     branches: [main]
@@ -46,11 +47,13 @@ jobs:
               - "crates/**"
               - "Cargo.toml"
               - "Cargo.lock"
+              - "vendor/**"
               - ".github/actions/**"
             rust:
               - "crates/**"
               - "Cargo.toml"
               - "Cargo.lock"
+              - "vendor/**"
 
   verify:
     name: verify (rust + kotlin jvm)
