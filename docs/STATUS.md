@@ -58,12 +58,26 @@ phases land.
 
 All four F2 spikes are now implemented and green. F2 is complete.
 
+**F3 core crates started: key hierarchy DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49068922421
+- Run ID: `49068922421`, commit `f427d129859b33c42fe53b06ac13a2bedaf76aca`
+- Conclusion: `success`
+- `crates/tg-core-keys` — 14 tests: HKDF-SHA256 purpose keys (index/content),
+  per-file key wrap/unwrap, passphrase → key with Argon2id, master-key backup
+  envelope (salted, authenticated), tamper/truncation/wrong-key rejection
+- `crates/tg-ffi` — exposes `key_params()`, `derive_index_key()`,
+  `planned_part_size()` so the UI never hard-codes core parameters
+- Rust tests total 66; Kotlin JVM tests 4
+- Argon2id cost 64 MiB / t=3 / p=1 measured at ~1 s per derivation on the CI
+  runner (`tg-core-keys` suite 14.82 s) — recorded in `docs/PERFORMANCE.md`
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
-- [x] F2 SP-1 bot pool, SP-2 sync planner (SP-3/SP-4 pending)
-- [ ] F3 core crates
+- [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
+- [ ] F3 core crates (key hierarchy done; chunk/store/transfer/stream next)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance

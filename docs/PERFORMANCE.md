@@ -7,7 +7,8 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 | Measurement | Value | How |
 | --- | --- | --- |
-| `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 7.47 s | `cargo test --workspace --locked` log, `reports/49036539129.md` (10.56 s in the earlier run `49033488092`) |
+| `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 14.18 s | `cargo test --workspace --locked` log, `reports/49068922421.md` (7.47 s in `49036539129`, 10.56 s in `49033488092` — CI runner variance) |
+| `tg-core-keys` test suite (14 tests, each backup/wrap path runs Argon2id 64 MiB / t=3 / p=1) | 14.82 s | `reports/49068922421.md`; implies ≈1.0 s per Argon2id derivation on a shared CI vCPU |
 | Debug APK size | 14,341,071 B (13.7 MiB) | `apk-verify.log`, run `49020301867` |
 | `lib/arm64-v8a/libtg_ffi.so` | 544,864 B | `unzip -l` in `apk-verify.log` |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |

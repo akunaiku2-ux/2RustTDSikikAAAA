@@ -16,22 +16,23 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49036539129
-- Run ID: `49036539129`
-- Commit: `c3767cd36193e7c7774d4fcef599b62b1727a1f3`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49068922421
+- Run ID: `49068922421`
+- Commit: `f427d129859b33c42fe53b06ac13a2bedaf76aca`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
 
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
+| `tg-core-keys` | 14 | ok | 14.82 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
-| `tg-crypto` | 16 | ok | 7.47 s |
+| `tg-crypto` | 16 | ok | 14.18 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **52** | | |
+| **total** | **66** | | |
 
 ## Kotlin results
 
@@ -64,6 +65,10 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49030608916` | `allow(unsafe_code)` vs workspace `forbid` | `deny` in `tg-ffi`, `forbid` in pure crates |
 | `49032046343`/`49032771718` | `aead` 0.6 nonce type / `?` type mismatch | `XNonce::try_from(...)` behind `&` |
 | `49035781545` | missing docs on `RangeSelection::Partial` fields | documented |
+| `49038939870`/`49039582751` | `--locked` rejected a stale `Cargo.lock`; unused-dep warnings | CI now refreshes the lockfile before the `--locked` steps |
+| `49066590853` | `Zeroizing` deref in `as_slice`; `[u8]::as_slice` unstable | `self.0.as_slice()`; pass `&[u8]` to `Payload::msg` |
+| `49066859078` | `Result<DerivedKey,_>` not `Debug`/`PartialEq` in tests | redacted `Debug`; assert on `.err()` |
+| `49067560043` | wrap cipher used a 12-byte nonce with XChaCha20-Poly1305 | `NONCE_LEN = 24`, `WRAP_HEADER_LEN = 2 + NONCE_LEN` |
 
 ## Not tested
 

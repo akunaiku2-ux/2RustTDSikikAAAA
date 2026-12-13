@@ -18,6 +18,7 @@ cross-checked for `aarch64-linux-android`.
 | Crate | Responsibility | Status |
 | --- | --- | --- |
 | `tg-core-types` | shared DTOs | F0 |
+| `tg-core-keys` | master/index/content key hierarchy, key wrap, Argon2id backup | F3 |
 | `tg-chunk` | split/merge, manifest, hashing | planned F3 |
 | `tg-store` | SQLite (WAL, FTS5) | planned F3 |
 | `tg-telegram` | `TgClient` trait, grammers/TDLib, sessions, DC, login | planned F2/F3 |
