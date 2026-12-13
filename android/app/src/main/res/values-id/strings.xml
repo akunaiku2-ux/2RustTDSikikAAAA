@@ -12,5 +12,6 @@
     <string name="parts_count">%1$d bagian</string>
     <string name="file_details">%1$s · %2$s · %3$s</string>
     <string name="bridge_version">%1$s %2$s</string>
+    <string name="pending_count">%1$d antrean</string>
     <string name="load_error">Tidak dapat memuat drive.</string>
 </resources>

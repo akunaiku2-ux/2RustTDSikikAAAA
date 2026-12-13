@@ -34,10 +34,15 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
             try {
                 // The index and the vault do disk and Keystore work; keep it off
                 // the main dispatcher.
-                val files = withContext(Dispatchers.IO) {
-                    repository.files().map { it.toUi() }.sortedForDisplay()
+                val (files, pending) = withContext(Dispatchers.IO) {
+                    val rows = repository.files()
+                    val pending = runCatching { repository.pendingCount() }
+                        .getOrDefault(0L)
+                    rows.map { it.toUi() }.sortedForDisplay() to pending
                 }
-                _state.update { it.copy(loading = false, files = files) }
+                _state.update {
+                    it.copy(loading = false, files = files, pendingCount = pending)
+                }
             } catch (_: Exception) {
                 _state.update { it.copy(loading = false, failed = true) }
             }

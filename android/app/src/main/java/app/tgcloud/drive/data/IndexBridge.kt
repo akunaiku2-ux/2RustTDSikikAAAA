@@ -16,6 +16,9 @@ class IndexBridge private constructor(private val handle: IndexHandle) {
     /** Number of indexed files. */
     fun count(): Long = handle.count()
 
+    /** Number of queued local changes. */
+    fun outboxCount(): Long = handle.outboxCount()
+
     /** One row, or `null` when it does not exist. */
     fun file(id: Long): StoredFile? = handle.file(id)
 

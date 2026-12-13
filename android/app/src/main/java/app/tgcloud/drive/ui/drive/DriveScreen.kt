@@ -56,6 +56,20 @@ fun DriveScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.drive_title)) },
                 actions = {
+                    if (state.pendingCount > 0) {
+                        Text(
+                            text = stringResource(
+                                R.string.pending_count,
+                                state.pendingCount,
+                            ),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.secondary,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(MaterialTheme.colorScheme.secondaryContainer)
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                        )
+                    }
                     TextButton(onClick = onRefresh, enabled = !state.loading) {
                         Text(stringResource(R.string.action_refresh))
                     }

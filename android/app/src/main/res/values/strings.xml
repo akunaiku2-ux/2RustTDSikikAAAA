@@ -12,5 +12,6 @@
     <string name="parts_count">%1$d parts</string>
     <string name="file_details">%1$s · %2$s · %3$s</string>
     <string name="bridge_version">%1$s %2$s</string>
+    <string name="pending_count">%1$d queued</string>
     <string name="load_error">Could not load the drive.</string>
 </resources>

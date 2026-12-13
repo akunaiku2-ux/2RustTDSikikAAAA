@@ -16,6 +16,11 @@ class StoreDriveRepository(
     private val vault: Vault,
 ) : DriveRepository {
 
+    /** One handle for the process lifetime; the Rust side serialises access. */
+    private val bridge by lazy { IndexBridge.open(path) }
+
+    override suspend fun pendingCount(): Long = bridge.outboxCount()
+
     override suspend fun files(): List<DriveFile> {
         val profiler = Profiler()
 
@@ -27,7 +32,7 @@ class StoreDriveRepository(
             openMetadata(blob, master, rowId, column)
         }
 
-        val rows = Profiler.timed("index", profiler) { IndexBridge.open(path).files() }
+        val rows = Profiler.timed("index", profiler) { bridge.files() }
         val files = Profiler.timed("decrypt", profiler) {
             rows.map { row -> toDriveFile(row, decrypt) }
         }

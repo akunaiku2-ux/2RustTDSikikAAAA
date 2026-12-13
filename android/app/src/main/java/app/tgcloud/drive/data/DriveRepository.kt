@@ -4,6 +4,9 @@ package app.tgcloud.drive.data
 interface DriveRepository {
     /** Every indexed file, in any order. */
     suspend fun files(): List<DriveFile>
+
+    /** Local changes queued but not yet confirmed by Telegram. */
+    suspend fun pendingCount(): Long = 0
 }
 
 /**

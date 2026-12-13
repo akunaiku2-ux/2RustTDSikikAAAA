@@ -25,6 +25,8 @@ data class DriveUiState(
     val loading: Boolean = false,
     val files: List<DriveFileUi> = emptyList(),
     val failed: Boolean = false,
+    /** Local changes queued but not yet confirmed by Telegram. */
+    val pendingCount: Long = 0,
 )
 
 /** String resource for a sync state, kept out of the composables for tests. */
