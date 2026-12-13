@@ -1,6 +1,6 @@
-# CI report run 49152493955
+# CI report run 49153284374
 
-- commit: `4723748b95e215cefe45490b51c50733b815fc2e`
+- commit: `f33ad41bda02b103427fcdfe0e491bf806fc8506`
 - branch: `arena/4b26ca9c-2rusttdsikikaaaa`
 - event: push
 - verify: failure
@@ -41,8 +41,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:mergeExtDexDebug
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:compressDebugJavaRes
-> Task :app:mapDebugSourceSetPaths
 > Task :app:mergeLibDexDebug
+> Task :app:mapDebugSourceSetPaths
 > Task :app:mergeDebugJavaResource
 > Task :app:compileDebugNavigationResources
 > Task :app:createDebugCompatibleScreenManifests
@@ -54,122 +54,122 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:processDebugManifestForPackage
-> Task :app:stripDebugDebugSymbols
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
+> Task :app:stripDebugDebugSymbols
 > Task :app:processDebugResources
 > Task :app:dexBuilderDebug
 > Task :app:mergeProjectDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797189740716.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797190162246.json
 
-BUILD SUCCESSFUL in 2m 20s
+BUILD SUCCESSFUL in 2m 10s
 36 actionable tasks: 36 executed
 ```
 
 ## ci-logs-android/cargo-ndk.log
 ```
 [1m[92m  Downloaded[0m uniffi_bindgen v0.33.0
-[1m[92m  Downloaded[0m vcpkg v0.2.15
-[1m[92m  Downloaded[0m zerocopy v0.8.66
-[1m[92m  Downloaded[0m anyhow v1.0.105
-[1m[92m  Downloaded[0m argon2 v0.6.0
-[1m[92m  Downloaded[0m askama v0.16.1
-[1m[92m  Downloaded[0m hkdf v0.13.0
-[1m[92m  Downloaded[0m errno v0.3.15
-[1m[92m  Downloaded[0m equivalent v1.0.3
-[1m[92m  Downloaded[0m cpufeatures v0.3.2
-[1m[92m  Downloaded[0m rustc-hash v2.1.4
-[1m[92m  Downloaded[0m fs-err v3.3.2
-[1m[92m  Downloaded[0m inout v0.2.6
-[1m[92m  Downloaded[0m scroll_derive v0.12.1
-[1m[92m  Downloaded[0m foldhash v0.2.0
-[1m[92m  Downloaded[0m shlex v2.0.1
-[1m[92m  Downloaded[0m target-lexicon v0.13.6
-[1m[92m  Downloaded[0m semver v1.0.28
-[1m[92m  Downloaded[0m base64ct v1.8.3
-[1m[92m  Downloaded[0m async-trait v0.1.92
-[1m[92m  Downloaded[0m ppv-lite86 v0.2.21
-[1m[92m  Downloaded[0m cargo-platform v0.3.3
-[1m[92m  Downloaded[0m chacha20 v0.10.2
-[1m[92m  Downloaded[0m pkg-config v0.3.34
-[1m[92m  Downloaded[0m log v0.4.35
-[1m[92m  Downloaded[0m bitflags v2.13.2
-[1m[92m  Downloaded[0m phc v0.6.1
-[1m[92m  Downloaded[0m sha2 v0.11.3
-[1m[92m  Downloaded[0m basic-toml v0.1.10
-[1m[92m  Downloaded[0m ctutils v0.4.9
-[1m[92m  Downloaded[0m static_assertions v1.1.0
-[1m[92m  Downloaded[0m tempfile v3.27.0
-[1m[92m  Downloaded[0m textwrap v0.16.4
-[1m[92m  Downloaded[0m cipher v0.5.2
-[1m[92m  Downloaded[0m askama_parser v0.16.1
-[1m[92m  Downloaded[0m serde_core v1.0.230
+[1m[92m  Downloaded[0m uniffi_macros v0.33.0
+[1m[92m  Downloaded[0m zeroize v1.9.2
+[1m[92m  Downloaded[0m fallible-streaming-iterator v0.1.9
 [1m[92m  Downloaded[0m toml_parser v1.1.7+spec-1.1.0
-[1m[92m  Downloaded[0m proc-macro2 v1.0.107
-[1m[92m  Downloaded[0m minimal-lexical v0.2.1
-[1m[92m  Downloaded[0m nom v7.1.3
-[1m[92m  Downloaded[0m hashbrown v0.17.2
-[1m[92m  Downloaded[0m cc v1.14.0
-[1m[92m  Downloaded[0m percent-encoding v2.3.2
-[1m[92m  Downloaded[0m password-hash v0.6.1
-[1m[92m  Downloaded[0m siphasher v1.0.5
-[1m[92m  Downloaded[0m libc v0.2.191
-[1m[92m  Downloaded[0m hmac v0.13.0
-[1m[92m  Downloaded[0m thiserror v2.0.21
-[1m[92m  Downloaded[0m syn v2.0.119
-[1m[92m  Downloaded[0m const-oid v0.10.3
-[1m[92m  Downloaded[0m find-msvc-tools v0.1.18
+[1m[92m  Downloaded[0m zerocopy v0.8.66
+[1m[92m  Downloaded[0m uniffi_meta v0.33.0
+[1m[92m  Downloaded[0m vcpkg v0.2.15
+[1m[92m  Downloaded[0m scroll v0.12.0
+[1m[92m  Downloaded[0m uniffi_parse_rs v0.33.0
+[1m[92m  Downloaded[0m askama_parser v0.16.1
+[1m[92m  Downloaded[0m cargo-platform v0.3.3
+[1m[92m  Downloaded[0m anyhow v1.0.105
+[1m[92m  Downloaded[0m cipher v0.5.2
+[1m[92m  Downloaded[0m ctutils v0.4.9
 [1m[92m  Downloaded[0m once_cell v1.21.4
-[1m[92m  Downloaded[0m glob v0.3.4
-[1m[92m  Downloaded[0m crypto-common v0.2.2
-[1m[92m  Downloaded[0m serde v1.0.230
-[1m[92m  Downloaded[0m digest v0.11.3
-[1m[92m  Downloaded[0m termcolor v1.4.1
 [1m[92m  Downloaded[0m chacha20poly1305 v0.11.0
-[1m[92m  Downloaded[0m rand_core v0.9.5
-[1m[92m  Downloaded[0m cfg-if v1.0.5
-[1m[92m  Downloaded[0m hybrid-array v0.4.16
+[1m[92m  Downloaded[0m rustix v1.1.6
+[1m[92m  Downloaded[0m fallible-iterator v0.3.0
+[1m[92m  Downloaded[0m rand v0.9.5
+[1m[92m  Downloaded[0m blake2 v0.11.0
 [1m[92m  Downloaded[0m thiserror-impl v2.0.21
+[1m[92m  Downloaded[0m weedle2 v5.0.0
+[1m[92m  Downloaded[0m unicode-width v0.2.3
+[1m[92m  Downloaded[0m fastrand v2.5.0
+[1m[92m  Downloaded[0m minimal-lexical v0.2.1
+[1m[92m  Downloaded[0m serde_derive v1.0.230
 [1m[92m  Downloaded[0m heck v0.5.0
 [1m[92m  Downloaded[0m serde_json v1.0.157
-[1m[92m  Downloaded[0m bytes v1.12.2
-[1m[92m  Downloaded[0m cargo_metadata v0.23.1
-[1m[92m  Downloaded[0m block-buffer v0.12.2
-[1m[92m  Downloaded[0m itoa v1.0.19
-[1m[92m  Downloaded[0m rusqlite v0.44.0
+[1m[92m  Downloaded[0m static_assertions v1.1.0
+[1m[92m  Downloaded[0m thiserror v2.0.21
 [1m[92m  Downloaded[0m goblin v0.8.2
-[1m[92m  Downloaded[0m plain v0.2.3
-[1m[92m  Downloaded[0m rustix v1.1.6
-[1m[92m  Downloaded[0m syn v3.0.10
-[1m[92m  Downloaded[0m rand v0.9.5
-[1m[92m  Downloaded[0m cmov v0.5.4
-[1m[92m  Downloaded[0m scroll v0.12.0
-[1m[92m  Downloaded[0m toml_datetime v1.1.3+spec-1.1.0
-[1m[92m  Downloaded[0m fastrand v2.5.0
-[1m[92m  Downloaded[0m getrandom v0.3.4
-[1m[92m  Downloaded[0m askama_macros v0.16.1
+[1m[92m  Downloaded[0m password-hash v0.6.1
+[1m[92m  Downloaded[0m proc-macro2 v1.0.107
 [1m[92m  Downloaded[0m getrandom v0.4.4
-[1m[92m  Downloaded[0m fallible-streaming-iterator v0.1.9
-[1m[92m  Downloaded[0m serde_spanned v1.1.3
-[1m[92m  Downloaded[0m linux-raw-sys v0.12.1
-[1m[92m  Downloaded[0m fallible-iterator v0.3.0
-[1m[92m  Downloaded[0m quote v1.0.47
-[1m[92m  Downloaded[0m askama_derive v0.16.1
-[1m[92m  Downloaded[0m codespan-reporting v0.13.1
-[1m[92m  Downloaded[0m hashlink v0.12.3
-[1m[92m  Downloaded[0m serde_derive v1.0.230
-[1m[92m  Downloaded[0m camino v1.2.6
-[1m[92m  Downloaded[0m smawk v0.3.3
 [1m[92m  Downloaded[0m rand_chacha v0.9.0
-[1m[92m  Downloaded[0m autocfg v1.5.1
+[1m[92m  Downloaded[0m serde_core v1.0.230
 [1m[92m  Downloaded[0m poly1305 v0.9.1
+[1m[92m  Downloaded[0m cargo_metadata v0.23.1
+[1m[92m  Downloaded[0m rustc-hash v2.1.4
+[1m[92m  Downloaded[0m scroll_derive v0.12.1
+[1m[92m  Downloaded[0m cpufeatures v0.3.2
+[1m[92m  Downloaded[0m termcolor v1.4.1
+[1m[92m  Downloaded[0m cc v1.14.0
+[1m[92m  Downloaded[0m crypto-common v0.2.2
+[1m[92m  Downloaded[0m syn v2.0.119
+[1m[92m  Downloaded[0m siphasher v1.0.5
+[1m[92m  Downloaded[0m hashbrown v0.17.2
+[1m[92m  Downloaded[0m hybrid-array v0.4.16
 [1m[92m  Downloaded[0m toml v1.2.3+spec-1.1.0
-[1m[92m  Downloaded[0m indexmap v2.15.0
+[1m[92m  Downloaded[0m plain v0.2.3
+[1m[92m  Downloaded[0m cfg-if v1.0.5
+[1m[92m  Downloaded[0m fs-err v3.3.2
+[1m[92m  Downloaded[0m nom v7.1.3
+[1m[92m  Downloaded[0m inout v0.2.6
+[1m[92m  Downloaded[0m quote v1.0.47
+[1m[92m  Downloaded[0m rand_core v0.10.1
+[1m[92m  Downloaded[0m block-buffer v0.12.2
+[1m[92m  Downloaded[0m phc v0.6.1
+[1m[92m  Downloaded[0m ppv-lite86 v0.2.21
+[1m[92m  Downloaded[0m autocfg v1.5.1
+[1m[92m  Downloaded[0m cmov v0.5.4
+[1m[92m  Downloaded[0m glob v0.3.4
+[1m[92m  Downloaded[0m itoa v1.0.19
+[1m[92m  Downloaded[0m askama_macros v0.16.1
+[1m[92m  Downloaded[0m chacha20 v0.10.2
+[1m[92m  Downloaded[0m digest v0.11.3
+[1m[92m  Downloaded[0m foldhash v0.2.0
+[1m[92m  Downloaded[0m smawk v0.3.3
+[1m[92m  Downloaded[0m textwrap v0.16.4
+[1m[92m  Downloaded[0m bytes v1.12.2
+[1m[92m  Downloaded[0m log v0.4.35
+[1m[92m  Downloaded[0m pkg-config v0.3.34
+[1m[92m  Downloaded[0m sha2 v0.11.3
+[1m[92m  Downloaded[0m shlex v2.0.1
+[1m[92m  Downloaded[0m basic-toml v0.1.10
 [1m[92m  Downloaded[0m memchr v2.8.4
+[1m[92m  Downloaded[0m serde v1.0.230
+[1m[92m  Downloaded[0m const-oid v0.10.3
+[1m[92m  Downloaded[0m find-msvc-tools v0.1.18
+[1m[92m  Downloaded[0m indexmap v2.15.0
+[1m[92m  Downloaded[0m rusqlite v0.44.0
+[1m[92m  Downloaded[0m target-lexicon v0.13.6
+[1m[92m  Downloaded[0m hkdf v0.13.0
+[1m[92m  Downloaded[0m syn v3.0.10
+[1m[92m  Downloaded[0m base64ct v1.8.3
+[1m[92m  Downloaded[0m tempfile v3.27.0
+[1m[92m  Downloaded[0m rand_core v0.9.5
+[1m[92m  Downloaded[0m semver v1.0.28
+[1m[92m  Downloaded[0m bitflags v2.13.2
+[1m[92m  Downloaded[0m errno v0.3.15
+[1m[92m  Downloaded[0m camino v1.2.6
 [1m[92m  Downloaded[0m libsqlite3-sys v0.41.0
+[1m[92m  Downloaded[0m smallvec v1.16.6
+[1m[92m  Downloaded[0m hashlink v0.12.3
+[1m[92m  Downloaded[0m libc v0.2.191
+[1m[92m  Downloaded[0m codespan-reporting v0.13.1
+[1m[92m  Downloaded[0m hmac v0.13.0
+[1m[92m  Downloaded[0m linux-raw-sys v0.12.1
 [1m[92m   Compiling[0m libc v0.2.191
 [1m[92m   Compiling[0m cfg-if v1.0.5
 [1m[92m   Compiling[0m proc-macro2 v1.0.107
@@ -178,17 +178,17 @@ BUILD SUCCESSFUL in 2m 20s
 [1m[92m   Compiling[0m getrandom v0.4.4
 [1m[92m   Compiling[0m rand_core v0.10.1
 [1m[92m   Compiling[0m typenum v1.20.1
+[1m[92m   Compiling[0m cmov v0.5.4
 [1m[92m   Compiling[0m hybrid-array v0.4.16
 [1m[92m   Compiling[0m syn v3.0.10
-[1m[92m   Compiling[0m cmov v0.5.4
 [1m[92m   Compiling[0m serde_core v1.0.230
 [1m[92m   Compiling[0m ctutils v0.4.9
 [1m[92m   Compiling[0m rustix v1.1.6
 [1m[92m   Compiling[0m anyhow v1.0.105
 [1m[92m   Compiling[0m crypto-common v0.2.2
 [1m[92m   Compiling[0m block-buffer v0.12.2
-[1m[92m   Compiling[0m const-oid v0.10.3
 [1m[92m   Compiling[0m serde v1.0.230
+[1m[92m   Compiling[0m const-oid v0.10.3
 [1m[92m   Compiling[0m digest v0.11.3
 [1m[92m   Compiling[0m zmij v1.0.23
 [1m[92m   Compiling[0m foldhash v0.2.0
@@ -196,68 +196,68 @@ BUILD SUCCESSFUL in 2m 20s
 [1m[92m   Compiling[0m hashbrown v0.17.2
 [1m[92m   Compiling[0m indexmap v2.15.0
 [1m[92m   Compiling[0m syn v2.0.119
-[1m[92m   Compiling[0m cpufeatures v0.3.2
-[1m[92m   Compiling[0m linux-raw-sys v0.12.1
 [1m[92m   Compiling[0m bitflags v2.13.2
 [1m[92m   Compiling[0m getrandom v0.3.4
 [1m[92m   Compiling[0m serde_derive v1.0.230
 [1m[92m   Compiling[0m find-msvc-tools v0.1.18
 [1m[92m   Compiling[0m serde_json v1.0.157
 [1m[92m   Compiling[0m zerocopy v0.8.66
+[1m[92m   Compiling[0m linux-raw-sys v0.12.1
+[1m[92m   Compiling[0m cpufeatures v0.3.2
 [1m[92m   Compiling[0m shlex v2.0.1
 [1m[92m   Compiling[0m cc v1.14.0
 [1m[92m   Compiling[0m inout v0.2.6
-[1m[92m   Compiling[0m once_cell v1.21.4
 [1m[92m   Compiling[0m thiserror v2.0.21
 [1m[92m   Compiling[0m memchr v2.8.4
-[1m[92m   Compiling[0m itoa v1.0.19
 [1m[92m   Compiling[0m pkg-config v0.3.34
-[1m[92m   Compiling[0m autocfg v1.5.1
-[1m[92m   Compiling[0m vcpkg v0.2.15
-[1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
 [1m[92m   Compiling[0m fastrand v2.5.0
-[1m[92m   Compiling[0m tempfile v3.27.0
+[1m[92m   Compiling[0m vcpkg v0.2.15
+[1m[92m   Compiling[0m once_cell v1.21.4
+[1m[92m   Compiling[0m autocfg v1.5.1
+[1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
+[1m[92m   Compiling[0m itoa v1.0.19
 [1m[92m   Compiling[0m fs-err v3.3.2
+[1m[92m   Compiling[0m tempfile v3.27.0
 [1m[92m   Compiling[0m libsqlite3-sys v0.41.0
 [1m[92m   Compiling[0m thiserror-impl v2.0.21
 [1m[92m   Compiling[0m errno v0.3.15
 [1m[92m   Compiling[0m camino v1.2.6
-[1m[92m   Compiling[0m heck v0.5.0
 [1m[92m   Compiling[0m winnow v1.0.5
+[1m[92m   Compiling[0m heck v0.5.0
 [1m[92m   Compiling[0m uniffi_pipeline v0.33.0
 [1m[92m   Compiling[0m toml_parser v1.1.7+spec-1.1.0
-[1m[92m   Compiling[0m rand_core v0.9.5
 [1m[92m   Compiling[0m sha2 v0.11.3
+[1m[92m   Compiling[0m rand_core v0.9.5
 [1m[92m   Compiling[0m cipher v0.5.2
 [1m[92m   Compiling[0m toml_datetime v1.1.3+spec-1.1.0
-[1m[92m   Compiling[0m ppv-lite86 v0.2.21
 [1m[92m   Compiling[0m serde_spanned v1.1.3
 [1m[92m   Compiling[0m universal-hash v0.6.1
+[1m[92m   Compiling[0m siphasher v1.0.5
 [1m[92m   Compiling[0m tg-core-types v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-types)
 [1m[92m   Compiling[0m toml_writer v1.2.0+spec-1.1.0
-[1m[92m   Compiling[0m siphasher v1.0.5
 [1m[92m   Compiling[0m toml v1.2.3+spec-1.1.0
-[1m[92m   Compiling[0m uniffi_meta v0.33.0
+[1m[92m   Compiling[0m ppv-lite86 v0.2.21
 [1m[92m   Compiling[0m rand_chacha v0.9.0
+[1m[92m   Compiling[0m uniffi_meta v0.33.0
 [1m[92m   Compiling[0m poly1305 v0.9.1
 [1m[92m   Compiling[0m chacha20 v0.10.2
 [1m[92m   Compiling[0m aead v0.6.1
 [1m[92m   Compiling[0m async-trait v0.1.92
+[1m[92m   Compiling[0m hashlink v0.12.3
 [1m[92m   Compiling[0m semver v1.0.28
 [1m[92m   Compiling[0m cargo-platform v0.3.3
-[1m[92m   Compiling[0m hashlink v0.12.3
 [1m[92m   Compiling[0m hmac v0.13.0
 [1m[92m   Compiling[0m blake2 v0.11.0
+[1m[92m   Compiling[0m base64ct v1.8.3
 [1m[92m   Compiling[0m smallvec v1.16.6
 [1m[92m   Compiling[0m fallible-streaming-iterator v0.1.9
 [1m[92m   Compiling[0m bytes v1.12.2
 [1m[92m   Compiling[0m static_assertions v1.1.0
-[1m[92m   Compiling[0m base64ct v1.8.3
 [1m[92m   Compiling[0m fallible-iterator v0.3.0
 [1m[92m   Compiling[0m argon2 v0.6.0
+[1m[92m   Compiling[0m cargo_metadata v0.23.1
 [1m[92m   Compiling[0m uniffi_core v0.33.0
 [1m[92m   Compiling[0m hkdf v0.13.0
-[1m[92m   Compiling[0m cargo_metadata v0.23.1
 [1m[92m   Compiling[0m uniffi_macros v0.33.0
 [1m[92m   Compiling[0m chacha20poly1305 v0.11.0
 [1m[92m   Compiling[0m rand v0.9.5
@@ -269,7 +269,7 @@ BUILD SUCCESSFUL in 2m 20s
 [1m[92m   Compiling[0m rusqlite v0.44.0
 [1m[92m   Compiling[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
 [1m[92m   Compiling[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 27.79s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 26.34s
      Copying libraries to /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/src/main/jniLibs
 ```
 
@@ -311,9 +311,9 @@ Wrote HTML report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/
 Wrote SARIF report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/build/reports/lint-results-debug.sarif
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_8-1797189878873.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_8-1797190287171.json
 
-BUILD SUCCESSFUL in 36s
+BUILD SUCCESSFUL in 29s
 27 actionable tasks: 9 executed, 18 up-to-date
 ```
 
@@ -340,8 +340,8 @@ BUILD SUCCESSFUL in 36s
 > Task :app:processDebugManifestForPackage UP-TO-DATE
 > Task :app:processDebugResources UP-TO-DATE
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
-> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :app:compressDebugJavaRes UP-TO-DATE
 > Task :app:compileDebugUnitTestKotlin
@@ -349,9 +349,9 @@ BUILD SUCCESSFUL in 36s
 > Task :app:compressDebugUnitTestJavaRes
 > Task :app:extractDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797189872094.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797190281596.json
 
-BUILD SUCCESSFUL in 6s
+BUILD SUCCESSFUL in 5s
 25 actionable tasks: 6 executed, 1 from cache, 18 up-to-date
 ```
 
@@ -359,82 +359,82 @@ BUILD SUCCESSFUL in 6s
 ```
 [1m[92m Downloading[0m crates ...
 [1m[92m  Downloaded[0m clap_lex v1.1.2
-[1m[92m  Downloaded[0m anstyle v1.0.15
-[1m[92m  Downloaded[0m clap v4.6.10
-[1m[92m  Downloaded[0m clap_derive v4.6.9
 [1m[92m  Downloaded[0m strsim v0.11.1
+[1m[92m  Downloaded[0m clap v4.6.10
+[1m[92m  Downloaded[0m anstyle v1.0.15
+[1m[92m  Downloaded[0m clap_derive v4.6.9
 [1m[92m  Downloaded[0m clap_builder v4.6.10
 [1m[92m   Compiling[0m quote v1.0.47
 [1m[92m   Compiling[0m proc-macro2 v1.0.107
 [1m[92m   Compiling[0m serde_core v1.0.230
-[1m[92m   Compiling[0m libc v0.2.191
 [1m[92m   Compiling[0m anyhow v1.0.105
 [1m[92m   Compiling[0m serde v1.0.230
-[1m[92m   Compiling[0m getrandom v0.4.4
+[1m[92m   Compiling[0m libc v0.2.191
 [1m[92m   Compiling[0m syn v3.0.10
 [1m[92m   Compiling[0m syn v2.0.119
+[1m[92m   Compiling[0m getrandom v0.4.4
 [1m[92m   Compiling[0m rustix v1.1.6
 [1m[92m   Compiling[0m indexmap v2.15.0
 [1m[92m   Compiling[0m memchr v2.8.4
 [1m[92m   Compiling[0m serde_derive v1.0.230
-[1m[92m   Compiling[0m tempfile v3.27.0
 [1m[92m   Compiling[0m winnow v1.0.5
+[1m[92m   Compiling[0m tempfile v3.27.0
 [1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
+[1m[92m   Compiling[0m rustc-hash v2.1.4
 [1m[92m   Compiling[0m camino v1.2.6
 [1m[92m   Compiling[0m zmij v1.0.23
-[1m[92m   Compiling[0m autocfg v1.5.1
 [1m[92m   Compiling[0m thiserror v2.0.21
-[1m[92m   Compiling[0m rustc-hash v2.1.4
-[1m[92m   Compiling[0m fs-err v3.3.2
+[1m[92m   Compiling[0m autocfg v1.5.1
 [1m[92m   Compiling[0m uniffi_pipeline v0.33.0
+[1m[92m   Compiling[0m fs-err v3.3.2
 [1m[92m   Compiling[0m thiserror-impl v2.0.21
-[1m[92m   Compiling[0m serde_json v1.0.157
-[1m[92m   Compiling[0m minimal-lexical v0.2.1
-[1m[92m   Compiling[0m itoa v1.0.19
 [1m[92m   Compiling[0m glob v0.3.4
 [1m[92m   Compiling[0m target-lexicon v0.13.6
-[1m[92m   Compiling[0m askama_parser v0.16.1
+[1m[92m   Compiling[0m serde_json v1.0.157
 [1m[92m   Compiling[0m basic-toml v0.1.10
+[1m[92m   Compiling[0m askama_parser v0.16.1
+[1m[92m   Compiling[0m itoa v1.0.19
+[1m[92m   Compiling[0m minimal-lexical v0.2.1
 [1m[92m   Compiling[0m nom v7.1.3
 [1m[92m   Compiling[0m uniffi_meta v0.33.0
 [1m[92m   Compiling[0m scroll_derive v0.12.1
 [1m[92m   Compiling[0m toml_datetime v1.1.3+spec-1.1.0
 [1m[92m   Compiling[0m serde_spanned v1.1.3
+[1m[92m   Compiling[0m smawk v0.3.3
 [1m[92m   Compiling[0m unicode-width v0.2.3
 [1m[92m   Compiling[0m termcolor v1.4.1
-[1m[92m   Compiling[0m smawk v0.3.3
 [1m[92m   Compiling[0m textwrap v0.16.4
-[1m[92m   Compiling[0m scroll v0.12.0
 [1m[92m   Compiling[0m codespan-reporting v0.13.1
 [1m[92m   Compiling[0m toml v1.2.3+spec-1.1.0
-[1m[92m   Compiling[0m weedle2 v5.0.0
+[1m[92m   Compiling[0m scroll v0.12.0
 [1m[92m   Compiling[0m askama_derive v0.16.1
+[1m[92m   Compiling[0m weedle2 v5.0.0
 [1m[92m   Compiling[0m toml_parser v1.1.7+spec-1.1.0
 [1m[92m   Compiling[0m cargo-platform v0.3.3
 [1m[92m   Compiling[0m semver v1.0.28
-[1m[92m   Compiling[0m plain v0.2.3
 [1m[92m   Compiling[0m strsim v0.11.1
-[1m[92m   Compiling[0m log v0.4.35
 [1m[92m   Compiling[0m askama_macros v0.16.1
+[1m[92m   Compiling[0m plain v0.2.3
+[1m[92m   Compiling[0m log v0.4.35
 [1m[92m   Compiling[0m anstyle v1.0.15
 [1m[92m   Compiling[0m clap_lex v1.1.2
 [1m[92m   Compiling[0m goblin v0.8.2
-[1m[92m   Compiling[0m askama v0.16.1
 [1m[92m   Compiling[0m clap_builder v4.6.10
-[1m[92m   Compiling[0m cargo_metadata v0.23.1
+[1m[92m   Compiling[0m askama v0.16.1
 [1m[92m   Compiling[0m uniffi_parse_rs v0.33.0
+[1m[92m   Compiling[0m cargo_metadata v0.23.1
 [1m[92m   Compiling[0m uniffi_udl v0.33.0
-[1m[92m   Compiling[0m clap_derive v4.6.9
 [1m[92m   Compiling[0m async-trait v0.1.92
+[1m[92m   Compiling[0m clap_derive v4.6.9
 [1m[92m   Compiling[0m static_assertions v1.1.0
 [1m[92m   Compiling[0m bytes v1.12.2
+[1m[92m   Compiling[0m uniffi_core v0.33.0
 [1m[92m   Compiling[0m uniffi_macros v0.33.0
 [1m[92m   Compiling[0m uniffi_bindgen v0.33.0
-[1m[92m   Compiling[0m uniffi_core v0.33.0
 [1m[92m   Compiling[0m clap v4.6.10
 [1m[92m   Compiling[0m uniffi v0.33.0
 [1m[92m   Compiling[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 40.95s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 37.11s
 [1m[92m     Running[0m `target/debug/uniffi-bindgen generate target/aarch64-linux-android/debug/libtg_ffi.so --language kotlin --out-dir android/app/build/generated/uniffi/kotlin`
 Code generation complete, formatting with ktlint (use --no-format to disable)
 Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
@@ -452,7 +452,7 @@ apk: apk/app-debug.apk
 abis: arm64-v8a
 
 ### Size
--rw-r--r-- 1 runner runner 17196345 Dec 13 19:25 apk/app-debug.apk
+-rw-r--r-- 1 runner runner 17196345 Dec 13 19:32 apk/app-debug.apk
 
 ### Size budget
 bytes: 17196345 (budget 26214400)
@@ -716,7 +716,6 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 ## ci-logs-verify/clippy.log
 ```
 [1m[92m    Checking[0m crypto-common v0.2.2
-[1m[92m   Compiling[0m autocfg v1.5.1
 [1m[92m    Checking[0m bytes v1.12.2
 [1m[92m   Compiling[0m cpufeatures v0.3.2
 [1m[92m    Checking[0m const-oid v0.10.3
@@ -730,10 +729,10 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m   Compiling[0m version_check v0.9.5
 [1m[92m    Checking[0m hashbrown v0.17.2
 [1m[92m   Compiling[0m generic-array v0.14.7
-[1m[92m    Checking[0m once_cell v1.21.4
 [1m[92m   Compiling[0m getrandom v0.3.4
-[1m[92m   Compiling[0m rustix v1.1.6
+[1m[92m    Checking[0m once_cell v1.21.4
 [1m[92m   Compiling[0m anyhow v1.0.105
+[1m[92m   Compiling[0m rustix v1.1.6
 [1m[92m   Compiling[0m syn v2.0.119
 [1m[92m    Checking[0m pin-project-lite v0.2.19
 [1m[92m   Compiling[0m crc32fast v1.5.6
@@ -742,26 +741,26 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m   Compiling[0m thiserror-impl v2.0.21
 [1m[92m   Compiling[0m equivalent v1.0.3
 [1m[92m    Checking[0m crypto-common v0.1.7
-[1m[92m    Checking[0m futures-core v0.3.34
-[1m[92m    Checking[0m smallvec v1.16.6
 [1m[92m   Compiling[0m indexmap v2.15.0
 [1m[92m    Checking[0m tg-core-types v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-types)
+[1m[92m    Checking[0m futures-core v0.3.34
+[1m[92m    Checking[0m smallvec v1.16.6
 [1m[92m   Compiling[0m winnow v1.0.5
 [1m[92m   Compiling[0m tokio-macros v2.7.2
 [1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
 [1m[92m    Checking[0m mio v1.2.6
 [1m[92m    Checking[0m socket2 v0.6.7
-[1m[92m   Compiling[0m shlex v2.0.1
 [1m[92m   Compiling[0m find-msvc-tools v0.1.18
 [1m[92m   Compiling[0m zerocopy v0.8.66
+[1m[92m   Compiling[0m shlex v2.0.1
 [1m[92m    Checking[0m tokio v1.54.2
 [1m[92m   Compiling[0m cc v1.14.0
 [1m[92m   Compiling[0m grammers-tl-parser v1.2.2
 [1m[92m   Compiling[0m num-traits v0.2.19
 [1m[92m    Checking[0m inout v0.2.6
-[1m[92m   Compiling[0m pkg-config v0.3.34
 [1m[92m   Compiling[0m vcpkg v0.2.15
 [1m[92m    Checking[0m linux-raw-sys v0.12.1
+[1m[92m   Compiling[0m pkg-config v0.3.34
 [1m[92m   Compiling[0m grammers-tl-gen v0.8.0
 [1m[92m   Compiling[0m libsqlite3-sys v0.41.0
 [1m[92m    Checking[0m block-buffer v0.10.4
@@ -772,14 +771,14 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m cipher v0.5.2
 [1m[92m    Checking[0m tg-chunk v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-chunk)
 [1m[92m    Checking[0m rand_core v0.9.5
-[1m[92m    Checking[0m universal-hash v0.6.1
 [1m[92m   Compiling[0m fs-err v3.3.2
+[1m[92m    Checking[0m universal-hash v0.6.1
 [1m[92m    Checking[0m getrandom v0.2.17
 [1m[92m   Compiling[0m heck v0.5.0
 [1m[92m   Compiling[0m rustc-hash v2.1.4
 [1m[92m   Compiling[0m camino v1.2.6
-[1m[92m   Compiling[0m askama_parser v0.16.1
 [1m[92m    Checking[0m ppv-lite86 v0.2.21
+[1m[92m   Compiling[0m askama_parser v0.16.1
 [1m[92m    Checking[0m rand_chacha v0.9.0
 [1m[92m    Checking[0m uniffi_pipeline v0.33.0
 [1m[92m    Checking[0m rand_core v0.6.4
@@ -789,17 +788,17 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m aead v0.6.1
 [1m[92m    Checking[0m inout v0.1.4
 [1m[92m    Checking[0m hashlink v0.12.3
-[1m[92m   Compiling[0m glob v0.3.4
-[1m[92m    Checking[0m minimal-lexical v0.2.1
 [1m[92m    Checking[0m siphasher v1.0.5
 [1m[92m    Checking[0m cpufeatures v0.2.17
 [1m[92m   Compiling[0m target-lexicon v0.13.6
 [1m[92m    Checking[0m fallible-iterator v0.3.0
 [1m[92m    Checking[0m fallible-streaming-iterator v0.1.9
-[1m[92m    Checking[0m toml_parser v1.1.7+spec-1.1.0
-[1m[92m    Checking[0m uniffi_meta v0.33.0
+[1m[92m   Compiling[0m glob v0.3.4
+[1m[92m    Checking[0m minimal-lexical v0.2.1
 [1m[92m   Compiling[0m askama_derive v0.16.1
 [1m[92m    Checking[0m nom v7.1.3
+[1m[92m    Checking[0m toml_parser v1.1.7+spec-1.1.0
+[1m[92m    Checking[0m uniffi_meta v0.33.0
 [1m[92m    Checking[0m cipher v0.4.4
 [1m[92m    Checking[0m chacha20poly1305 v0.11.0
 [1m[92m    Checking[0m rand v0.8.8
@@ -810,8 +809,6 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m http v1.6.0
 [1m[92m    Checking[0m toml_datetime v1.1.3+spec-1.1.0
 [1m[92m    Checking[0m serde_spanned v1.1.3
-[1m[92m    Checking[0m termcolor v1.4.1
-[1m[92m    Checking[0m futures-task v0.3.34
 [1m[92m    Checking[0m slab v0.4.12
 [1m[92m   Compiling[0m cfg_aliases v0.2.2
 [1m[92m    Checking[0m unicode-width v0.2.3
@@ -819,33 +816,37 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m zeroize v1.9.2
 [1m[92m    Checking[0m smawk v0.3.3
 [1m[92m    Checking[0m toml_writer v1.2.0+spec-1.1.0
-[1m[92m    Checking[0m toml v1.2.3+spec-1.1.0
-[1m[92m    Checking[0m textwrap v0.16.4
-[1m[92m    Checking[0m codespan-reporting v0.13.1
-[1m[92m   Compiling[0m askama_macros v0.16.1
-[1m[92m   Compiling[0m nix v0.31.4
+[1m[92m    Checking[0m termcolor v1.4.1
+[1m[92m    Checking[0m futures-task v0.3.34
 [1m[92m    Checking[0m futures-util v0.3.34
+[1m[92m    Checking[0m toml v1.2.3+spec-1.1.0
+[1m[92m    Checking[0m codespan-reporting v0.13.1
+[1m[92m    Checking[0m textwrap v0.16.4
+[1m[92m   Compiling[0m askama_macros v0.16.1
 [1m[92m    Checking[0m http-body v1.1.0
+[1m[92m   Compiling[0m nix v0.31.4
 [1m[92m    Checking[0m scroll v0.12.0
 [1m[92m    Checking[0m num-bigint v0.4.8
 [1m[92m    Checking[0m weedle2 v5.0.0
+[1m[92m    Checking[0m rusqlite v0.44.0
 [1m[92m    Checking[0m hmac v0.12.1
 [1m[92m    Checking[0m semver v1.0.28
 [1m[92m    Checking[0m cargo-platform v0.3.3
-[1m[92m    Checking[0m adler2 v2.0.1
-[1m[92m    Checking[0m plain v0.2.3
 [1m[92m    Checking[0m simd-adler32 v0.3.10
 [1m[92m    Checking[0m anstyle v1.0.15
 [1m[92m   Compiling[0m httparse v1.10.1
 [1m[92m    Checking[0m clap_lex v1.1.2
 [1m[92m    Checking[0m strsim v0.11.1
+[1m[92m    Checking[0m adler2 v2.0.1
+[1m[92m    Checking[0m plain v0.2.3
+[1m[92m    Checking[0m goblin v0.8.2
+[1m[92m    Checking[0m miniz_oxide v0.9.1
+[1m[92m    Checking[0m uniffi_udl v0.33.0
 [1m[92m    Checking[0m clap_builder v4.6.10
 [1m[92m    Checking[0m uniffi_parse_rs v0.33.0
-[1m[92m    Checking[0m miniz_oxide v0.9.1
-[1m[92m    Checking[0m goblin v0.8.2
 [1m[92m    Checking[0m cargo_metadata v0.23.1
+[1m[92m    Checking[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
 [1m[92m    Checking[0m pbkdf2 v0.12.2
-[1m[92m    Checking[0m uniffi_udl v0.33.0
 [1m[92m    Checking[0m glass_pumpkin v1.9.1
 [1m[92m    Checking[0m askama v0.16.1
 [1m[92m    Checking[0m ctr v0.9.2
@@ -859,61 +860,60 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m tower-service v0.3.3
 [1m[92m    Checking[0m tracing-core v0.1.37
 [1m[92m   Compiling[0m unicase v2.10.0
-[1m[92m   Compiling[0m mime_guess v2.0.5
 [1m[92m    Checking[0m tracing v0.1.44
-[1m[92m    Checking[0m uniffi_bindgen v0.33.0
-[1m[92m    Checking[0m clap v4.6.10
+[1m[92m   Compiling[0m mime_guess v2.0.5
 [1m[92m    Checking[0m uniffi_core v0.33.0
+[1m[92m    Checking[0m uniffi_bindgen v0.33.0
 [1m[92m    Checking[0m flate2 v1.1.11
+[1m[92m    Checking[0m clap v4.6.10
 [1m[92m   Compiling[0m uniffi_macros v0.33.0
-[1m[92m    Checking[0m rusqlite v0.44.0
-[1m[92m    Checking[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
 [1m[92m    Checking[0m grammers-crypto v0.8.0
 [1m[92m    Checking[0m hmac v0.13.0
 [1m[92m    Checking[0m blake2 v0.11.0
-[1m[92m    Checking[0m atomic-waker v1.1.2
-[1m[92m    Checking[0m sync_wrapper v1.0.3
 [1m[92m    Checking[0m tower-layer v0.3.3
 [1m[92m    Checking[0m percent-encoding v2.3.2
 [1m[92m    Checking[0m httpdate v1.0.3
-[1m[92m    Checking[0m base64ct v1.8.3
 [1m[92m    Checking[0m sqlite v0.37.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/vendor/sqlite)
-[1m[92m    Checking[0m argon2 v0.6.0
+[1m[92m    Checking[0m base64ct v1.8.3
+[1m[92m    Checking[0m atomic-waker v1.1.2
+[1m[92m    Checking[0m sync_wrapper v1.0.3
 [1m[92m    Checking[0m hyper v1.13.1
+[1m[92m    Checking[0m argon2 v0.6.0
 [1m[92m    Checking[0m form_urlencoded v1.2.3
 [1m[92m    Checking[0m hkdf v0.13.0
 [1m[92m    Checking[0m os_info v3.15.0
 [1m[92m    Checking[0m http-body-util v0.1.5
-[1m[92m    Checking[0m ryu v1.0.23
 [1m[92m    Checking[0m locate-locale v0.2.0
 [1m[92m    Checking[0m iana-time-zone v0.1.65
 [1m[92m    Checking[0m futures-sink v0.3.34
+[1m[92m    Checking[0m ryu v1.0.23
+[1m[92m    Checking[0m serde_urlencoded v0.7.1
 [1m[92m    Checking[0m tokio-util v0.7.20
 [1m[92m    Checking[0m chrono v0.4.46
 [1m[92m    Checking[0m axum-core v0.5.6
-[1m[92m    Checking[0m serde_urlencoded v0.7.1
 [1m[92m    Checking[0m hyper-util v0.1.22
 [1m[92m    Checking[0m tower v0.5.3
 [1m[92m    Checking[0m serde_path_to_error v0.1.20
-[1m[92m    Checking[0m md5 v0.8.1
 [1m[92m    Checking[0m matchit v0.8.4
-[1m[92m    Checking[0m tokio-stream v0.1.19
+[1m[92m    Checking[0m md5 v0.8.1
 [1m[92m    Checking[0m axum v0.8.9
+[1m[92m    Checking[0m tokio-stream v0.1.19
 [1m[92m    Checking[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
 [1m[92m    Checking[0m tg-crypto v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-crypto)
-[1m[91merror[E0596][0m[1m: cannot borrow `sink` as mutable, as it is not declared as mutable[0m
-   [1m[94m--> [0mcrates/tg-crypto/src/lib.rs:253:9
+[1m[92m    Checking[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
+[1m[92m    Checking[0m tg-stream v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-stream)
+[1m[92m    Checking[0m tg-sync v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync)
+[1m[91merror[0m[1m: deref which would be done by auto-deref[0m
+   [1m[94m--> [0mcrates/tg-sync/src/drain.rs:138:36
     [1m[94m|[0m
-[1m[94m253[0m [1m[94m|[0m         sink.write_all(&header)?;
-    [1m[94m|[0m         [1m[91m^^^^[0m [1m[91mcannot borrow as mutable[0m
+[1m[94m138[0m [1m[94m|[0m             store.push_outbox(*op, *path, None).unwrap();
+    [1m[94m|[0m                                    [1m[91m^^^^^[0m [1m[91mhelp: try: `path`[0m
     [1m[94m|[0m
-[1m[96mhelp[0m: consider changing this to be mutable
-    [1m[94m|[0m
-[1m[94m232[0m [1m[94m| [0m    pub fn new([92mmut [0msink: W, key: &Key, plaintext_len: u64) -> Result<Self, CryptoError> {
-    [1m[94m|[0m                [92m+++[0m
+    [1m[94m= [0m[1mhelp[0m: for further information visit https://rust-lang.github.io/rust-clippy/rust-1.100.0/index.html#explicit_auto_deref
+    [1m[94m= [0m[1mnote[0m: `-D clippy::explicit-auto-deref` implied by `-D warnings`
+    [1m[94m= [0m[1mhelp[0m: to override `-D warnings` add `#[allow(clippy::explicit_auto_deref)]`
 
-[1mFor more information about this error, try `rustc --explain E0596`.[0m
-[1m[91merror[0m: could not compile `tg-crypto` (lib) due to 1 previous error
+[1m[91merror[0m: could not compile `tg-sync` (lib test) due to 1 previous error
 [1m[33mwarning[0m: build failed, waiting for other jobs to finish...
 ```
 
