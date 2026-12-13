@@ -100,9 +100,10 @@ impl FloodPolicy {
 }
 
 /// Where the login flow is.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum AuthState {
     /// Nothing sent yet.
+    #[default]
     Fresh,
     /// A login code was requested for this phone number.
     CodeRequested {
@@ -124,12 +125,6 @@ pub enum AuthState {
         /// Human-readable reason, never a secret.
         reason: String,
     },
-}
-
-impl Default for AuthState {
-    fn default() -> Self {
-        Self::Fresh
-    }
 }
 
 impl AuthState {
@@ -204,14 +199,14 @@ pub fn advance(from: AuthState, to: AuthState) -> Result<AuthState, AuthError> {
             return Err(AuthError::InvalidPhone);
         }
     }
-    let legal = match (&from, &to) {
-        (AuthState::Fresh, AuthState::CodeRequested { .. }) => true,
-        (AuthState::CodeRequested { .. }, AuthState::PasswordRequired { .. }) => true,
-        (AuthState::CodeRequested { .. }, AuthState::Authorized { .. }) => true,
-        (AuthState::PasswordRequired { .. }, AuthState::Authorized { .. }) => true,
-        (_, AuthState::Failed { .. }) => true,
-        _ => false,
-    };
+    let legal = matches!(
+        (&from, &to),
+        (AuthState::Fresh, AuthState::CodeRequested { .. })
+            | (AuthState::CodeRequested { .. }, AuthState::PasswordRequired { .. })
+            | (AuthState::CodeRequested { .. }, AuthState::Authorized { .. })
+            | (AuthState::PasswordRequired { .. }, AuthState::Authorized { .. })
+            | (_, AuthState::Failed { .. })
+    );
     if legal {
         Ok(to)
     } else {
