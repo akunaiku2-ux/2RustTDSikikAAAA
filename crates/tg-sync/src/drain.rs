@@ -135,7 +135,7 @@ mod tests {
     fn store_with(entries: &[(OutboxOp, &str)]) -> Store {
         let store = Store::open_in_memory().unwrap();
         for (op, path) in entries {
-            store.push_outbox(*op, *path, None).unwrap();
+            store.push_outbox(*op, path, None).unwrap();
         }
         store
     }
