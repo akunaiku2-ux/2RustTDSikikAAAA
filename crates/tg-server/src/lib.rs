@@ -293,7 +293,7 @@ fn stream_body(content: Arc<dyn Content>, id: String, reads: Vec<ChunkRead>) -> 
                 Err(error) => {
                     let message = error.to_string();
                     let _ = sender
-                        .send(Err(std::io::Error::new(std::io::ErrorKind::Other, message)))
+                        .send(Err(std::io::Error::other(message)))
                         .await;
                     return;
                 }
