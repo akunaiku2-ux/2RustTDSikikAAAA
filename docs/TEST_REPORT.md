@@ -37,24 +37,28 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-telegram` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
-| `tg-ffi` | 8 | ok | 0.00 s |
+| `tg-ffi` | 11 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **262** | | |
+| **total** | **265** | | |
 
-Run `49115594480`, commit `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`. Log:
-`reports/49115594480.md`.
+Run `49117634656`, commit `ad67b8d28113d77ac3c004aca3a8e750d20fdd92`;
+`verify`/`android-debug`/`apk-verify`/`rust-supply-chain` all `success`
+(the `report` job failed, so no per-run log for this run).
 
-Per-crate timings from that run: `tg-chunk` 22, `tg-core-keys` 23 (8.10 s),
-`tg-core-types` 15, `tg-crypto` 27 (8.41 s), `tg-ffi` 8, `tg-index` 41
-(0.01 s), `tg-pool` 8, `tg-server` 23 (0.60 s), `tg-store` 30 (0.02 s),
-`tg-stream` 18, `tg-sync` 13, `tg-telegram` 13, `tg-transfer` 21 → **262**.
+Previous full run `49115594480` (commit
+`3fadb92b3f98a10038f65e7b7f6758c002bd82ca`), log `reports/49115594480.md`:
+`tg-chunk` 22, `tg-core-keys` 23 (8.10 s), `tg-core-types` 15, `tg-crypto` 27
+(8.41 s), `tg-ffi` 8, `tg-index` 41 (0.01 s), `tg-pool` 8, `tg-server` 23
+(0.60 s), `tg-store` 30 (0.02 s), `tg-stream` 18, `tg-sync` 13, `tg-telegram`
+13, `tg-transfer` 21 → **262**; since then `tg-ffi` +3 (outbox bridge) and
+Kotlin `DriveUiStateTest` +1 → **265** Rust + 22 Kotlin.
 
 ## Kotlin results
 
 | Suite | Tests | Result |
 | --- | --- | --- |
 | `FormatTest` | 5 | ok |
-| `DriveUiStateTest` | 4 | ok |
+| `DriveUiStateTest` | 5 | ok |
 | `StoredFileMapperTest` | 5 | ok |
 | `:app:lintDebug` | — | BUILD SUCCESSFUL |
 

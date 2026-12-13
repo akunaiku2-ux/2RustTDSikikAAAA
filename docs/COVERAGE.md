@@ -20,8 +20,8 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-store` | 30 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection; outbox: empty, oldest-first, empty path, deferred deadline, deadline == now, `mark_failed` attempt count and error, idempotent `done`, limit, op round trip, unknown op reported |
 | `tg-index` | 41 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel; captions: round trip, path containing the separator, another app's caption, missing fields, empty path, negative and non-numeric counts, bad digest, `scan_messages` skip/error split, empty listing, caption→part, parsed view fed to `scan_issues`; repair: complete scan clears a missing message, partial scan defers, mismatch/inconsistent mark Error, clean report and unconfirmed/orphan cause no write, no row is deleted, one file marked once |
 | `tg-server` | 23 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip; `FileContent`: envelope streamed over a socket (full, ranged, suffix), unknown id 404, single-part manifest verifies, direct chunk reads, wrong key, bad envelope |
-| `tg-ffi` | 8 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key |
-| **total** | **262** | |
+| `tg-ffi` | 11 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key; outbox: push/list/count round trip, empty path rejected |
+| **total** | **265** | |
 
 ## Kotlin JVM tests
 
@@ -54,10 +54,14 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49115594480` (commit `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`),
-  conclusion `success`: **262 Rust tests** plus Kotlin `FormatTest` 5/5,
-  `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7, lint
-  BUILD SUCCESSFUL. Log: `reports/49115594480.md`.
+- Run `49117634656` (commit `ad67b8d28113d77ac3c004aca3a8e750d20fdd92`),
+  `verify`, `rust-supply-chain`, `android-debug`, `apk-verify` all
+  `success`: **265 Rust tests** plus Kotlin `FormatTest` 5/5,
+  `DriveUiStateTest` 5/5, `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7.
+  (Its `report` job failed; re-run for the log.)
+- Earlier green run `49115594480` (commit
+  `3fadb92b3f98a10038f65e7b7f6758c002bd82ca`): **262 Rust tests**. Log:
+  `reports/49115594480.md`.
 - Earlier green run `49112958597` (commit `a62c79cfc7b2d8487d2976e2670a87d77c12b1b5`),
   conclusion `success`: **253 Rust tests**. APK 17,138,685 B, arm64-v8a only,
   zipalign OK, apksigner v2 Verifies, size budget 17,138,685 / 26,214,400 B.
