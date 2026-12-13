@@ -1404,13 +1404,16 @@ mod tests {
         ];
         let scan = scan_messages(&messages).unwrap();
         let issues = scan_issues(&scan.view);
-        assert_eq!(issues.len(), 1);
+        // Parts 1 and 2 of one path: the run does not start at zero and index 0
+        // is absent.
+        assert_eq!(issues.len(), 2);
         assert!(matches!(
-            issues[0],
-            ScanIssue::NotZeroBased {
-                ref path,
-                first: 1
-            } if path == "a.bin"
+            &issues[0],
+            ScanIssue::NotZeroBased { path, first: 1 } if path == "a.bin"
+        ));
+        assert!(matches!(
+            &issues[1],
+            ScanIssue::MissingPart { path, part_index: 0 } if path == "a.bin"
         ));
     }
 }
