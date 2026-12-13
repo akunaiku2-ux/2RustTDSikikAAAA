@@ -1224,7 +1224,9 @@ mod tests {
     }
 
     fn digest(byte: u8) -> String {
-        (0..SHA256_HEX_LEN).map(|_| format!("{byte:02x}")).collect()
+        (0..SHA256_HEX_LEN / 2)
+            .map(|_| format!("{byte:02x}"))
+            .collect()
     }
 
     fn message(message_id: i64, caption: &str) -> RawMessage {
