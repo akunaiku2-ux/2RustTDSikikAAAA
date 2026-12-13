@@ -652,7 +652,10 @@ mod tests {
         static COUNTER: AtomicU32 = AtomicU32::new(0);
         let index = COUNTER.fetch_add(1, Ordering::Relaxed);
         let mut path = std::env::temp_dir();
-        path.push(format!("tg-crypto-{}-{name}-{index}.env", std::process::id()));
+        path.push(format!(
+            "tg-crypto-{}-{name}-{index}.env",
+            std::process::id()
+        ));
         path
     }
 
@@ -780,10 +783,7 @@ mod tests {
 
         let reader = ChunkReader::open(&path, &key).unwrap();
         assert_eq!(reader.read_chunk(0).unwrap(), data[0..8]);
-        assert!(matches!(
-            reader.read_chunk(1),
-            Err(CryptoError::Io(_))
-        ));
+        assert!(matches!(reader.read_chunk(1), Err(CryptoError::Io(_))));
 
         let _ = std::fs::remove_file(path);
     }
