@@ -1,0 +1,34 @@
+package app.tgcloud.drive.data
+
+import android.content.Context
+import uniffi.tg_ffi.IndexHandle
+import uniffi.tg_ffi.StoredFile
+import java.io.File
+
+/**
+ * Owns the UniFFI index handle.
+ *
+ * One handle is opened for the process lifetime; the Rust side serialises
+ * access with a mutex.
+ */
+class IndexBridge private constructor(private val handle: IndexHandle) {
+
+    /** Number of indexed files. */
+    fun count(): Long = handle.count()
+
+    /** Every indexed file, newest modification first. */
+    fun files(): List<StoredFile> = handle.listFiles()
+
+    companion object {
+        /** The default index location inside the app's private storage. */
+        fun path(context: Context): String =
+            File(context.filesDir, "index.sqlite").absolutePath
+
+        /** Opens (and migrates) the index, enabling WAL. */
+        fun open(path: String): IndexBridge {
+            val handle = IndexHandle.open(path)
+            handle.enableWal()
+            return IndexBridge(handle)
+        }
+    }
+}

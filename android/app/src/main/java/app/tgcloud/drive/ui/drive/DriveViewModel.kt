@@ -6,8 +6,10 @@ import app.tgcloud.drive.data.DriveRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Holds the drive list.
@@ -30,7 +32,11 @@ class DriveViewModel(private val repository: DriveRepository) : ViewModel() {
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
             try {
-                val files = repository.files().map { it.toUi() }.sortedForDisplay()
+                // The index and the vault do disk and Keystore work; keep it off
+                // the main dispatcher.
+                val files = withContext(Dispatchers.IO) {
+                    repository.files().map { it.toUi() }.sortedForDisplay()
+                }
                 _state.update { it.copy(loading = false, files = files) }
             } catch (_: Exception) {
                 _state.update { it.copy(loading = false, failed = true) }

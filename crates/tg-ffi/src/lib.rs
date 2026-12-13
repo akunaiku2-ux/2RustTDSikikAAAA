@@ -402,6 +402,13 @@ impl IndexHandle {
         })
     }
 
+    /// Enables WAL mode; returns whether the database is in WAL mode.
+    fn enable_wal(&self) -> Result<bool, IndexError> {
+        lock_store(self)?
+            .enable_wal()
+            .map_err(|_| IndexError::Store)
+    }
+
     /// Number of indexed files.
     fn count(&self) -> Result<i64, IndexError> {
         lock_store(self)?
@@ -605,6 +612,8 @@ mod tests {
     fn index_round_trips_a_file() {
         let handle = IndexHandle::open_memory();
         assert_eq!(handle.count().unwrap(), 0);
+        // WAL does not apply to an in-memory database.
+        assert!(!handle.enable_wal().unwrap());
         let id = handle.insert_file(new_file(1_000, 1, 42, 1)).unwrap();
         assert!(id > 0);
         assert_eq!(handle.count().unwrap(), 1);
