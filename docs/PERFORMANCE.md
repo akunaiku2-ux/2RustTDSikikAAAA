@@ -55,3 +55,7 @@ Numbers: [BELUM DIVERIFIKASI DI PERANGKAT].
 
 Any budget that cannot be met is recorded here with the measurement that
 disproved it, and the design is changed rather than the budget.
+
+The APK size budget is enforced in CI: `apk-verify` fails when the debug APK is
+not below 25 MiB (`ci.yml`, "Size budget"). The other budgets need a device and
+stay [BELUM DIVERIFIKASI DI PERANGKAT] until F5 records them.

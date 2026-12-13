@@ -341,6 +341,13 @@ jobs:
             echo "### Size"
             ls -l "$APK"
             echo
+            echo "### Size budget"
+            # docs/PERFORMANCE.md budgets the debug APK at < 25 MiB.
+            BYTES="$(stat -c%s "$APK")"
+            BUDGET=$((25 * 1024 * 1024))
+            echo "bytes: $BYTES (budget $BUDGET)"
+            test "$BYTES" -lt "$BUDGET"
+            echo
             echo "### zipalign"
             BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n1)"
             "$BT/zipalign" -c -P 16 -v 4 "$APK" | tail -n 3
