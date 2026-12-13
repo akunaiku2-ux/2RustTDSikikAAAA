@@ -98,12 +98,22 @@ All four F2 spikes are now implemented and green. F2 is complete.
   `max_active_uploads()`, `max_active_downloads()`, `chunks_in_part()`
 - Rust tests total 109; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
 
+**F3: streaming read planner DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49076817679
+- Run ID: `49076817679`, commit `6f88553f9ca480be84f420c24fd112bc0067484d`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-stream` — 18 tests: maps an HTTP `Range` header plus a manifest to
+  the status, `Content-Range`, `Content-Length` and the exact chunk reads
+  (whole-chunk read range + the intersection to send), so a player can seek
+- Rust tests total 127; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
-- [ ] F3 core crates (keys, chunk/manifest, transfer queue done; store/stream/telegram next)
+- [ ] F3 core crates (keys, chunk/manifest, transfer queue, stream planner done; store/telegram/index next)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance

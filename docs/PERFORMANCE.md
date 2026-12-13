@@ -8,9 +8,10 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | Measurement | Value | How |
 | --- | --- | --- |
 | `tg-crypto` test suite (16 tests, includes a 3×8 MiB multi-chunk round trip) | 13.22 s | `cargo test --workspace --locked` log, `reports/49072796394.md` (7.47 s in `49036539129`, 14.18 s in `49068922421` — CI runner variance) |
-| `tg-core-keys` test suite (14 tests, each backup/wrap path runs Argon2id 64 MiB / t=3 / p=1) | 11.31 s | `reports/49075172406.md` (10.79 s in `49072796394`, 14.82 s in `49068922421`); implies ≈0.8 s per Argon2id derivation on a shared CI vCPU |
+| `tg-core-keys` test suite (14 tests, each backup/wrap path runs Argon2id 64 MiB / t=3 / p=1) | 8.18 s | `reports/49076817679.md` (11.31 s in `49075172406`, 14.82 s in `49068922421`); implies ≈0.6 s per Argon2id derivation on a shared CI vCPU |
 | `tg-chunk` test suite (22 tests, includes 1.9 GB-range planning) | 0.00 s | `reports/49072796394.md`; planning is pure arithmetic |
 | `tg-transfer` test suite (21 tests, includes 1.9 GB part geometry) | 0.00 s | `reports/49075172406.md`; queue and resume planning are pure arithmetic |
+| `tg-stream` test suite (18 tests, includes 1.9 GB part windows) | 0.00 s | `reports/49076817679.md`; range planning walks only the touched parts |
 | Debug APK size | 14,341,071 B (13.7 MiB) | `apk-verify.log`, run `49020301867` |
 | `lib/arm64-v8a/libtg_ffi.so` | 544,864 B | `unzip -l` in `apk-verify.log` |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |

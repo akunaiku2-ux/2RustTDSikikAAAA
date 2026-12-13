@@ -21,6 +21,7 @@ cross-checked for `aarch64-linux-android`.
 | `tg-core-keys` | master/index/content key hierarchy, key wrap, Argon2id backup | F3 |
 | `tg-chunk` | part/chunk planning, manifest, SHA-256 | F3 |
 | `tg-transfer` | queue, state machine, resume planning | F3 |
+| `tg-stream` | HTTP Range → part/chunk read plan (server in F4) | F3 |
 | `tg-store` | SQLite (WAL, FTS5) | planned F3 |
 | `tg-telegram` | `TgClient` trait, grammers/TDLib, sessions, DC, login | planned F2/F3 |
 | `tg-botpool` | multi-bot scheduler, anti-FloodWait | planned F3 |

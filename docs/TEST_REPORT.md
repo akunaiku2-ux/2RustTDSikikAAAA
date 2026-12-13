@@ -16,9 +16,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49075172406
-- Run ID: `49075172406`
-- Commit: `0dc6cba8056965e3762da07d95d8f2d83e4d6a99`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49076817679
+- Run ID: `49076817679`
+- Commit: `6f88553f9ca480be84f420c24fd112bc0067484d`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
@@ -30,11 +30,12 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-core-types` | 15 | ok | 0.00 s |
 | `tg-crypto` | 16 | ok | 14.18 s |
 | `tg-pool` | 8 | ok | 0.00 s |
+| `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **109** | | |
+| **total** | **127** | | |
 
 ## Kotlin results
 
@@ -78,6 +79,8 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49073805547` | `(same, same)` bound twice in a match pattern (E0416) | `if from == to { return true }` + `matches!` |
 | `49074039037` | clippy `assert_eq!` on a bool | `assert!(...)` |
 | `49074613328` | `remove` deleted a running transfer and then reported an error | state checked before removal |
+| `49075913748` | `tg_chunk::chunks_in_part` does not exist (it lives in `tg-transfer`) | inline expectation |
+| `49076352724` | two stream tests asserted chunk starts as if they were request bounds | assert the intersection instead |
 
 ## Not tested
 
