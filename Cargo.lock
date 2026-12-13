@@ -866,6 +866,7 @@ dependencies = [
  "tg-chunk",
  "tg-core-keys",
  "tg-core-types",
+ "tg-transfer",
  "uniffi",
 ]
 
@@ -876,6 +877,14 @@ version = "0.1.0"
 [[package]]
 name = "tg-sync"
 version = "0.1.0"
+
+[[package]]
+name = "tg-transfer"
+version = "0.1.0"
+dependencies = [
+ "tg-chunk",
+ "tg-core-types",
+]
 
 [[package]]
 name = "thiserror"
