@@ -1279,8 +1279,12 @@ mod tests {
     #[test]
     fn due_outbox_skips_a_future_deadline() {
         let store = Store::open_in_memory().unwrap();
-        let immediate = store.push_outbox(OutboxOp::Upload, "now.bin", None).unwrap();
-        let later = store.push_outbox(OutboxOp::Upload, "later.bin", None).unwrap();
+        let immediate = store
+            .push_outbox(OutboxOp::Upload, "now.bin", None)
+            .unwrap();
+        let later = store
+            .push_outbox(OutboxOp::Upload, "later.bin", None)
+            .unwrap();
         store
             .outbox_set_not_before(later, Some(now_ms() + 60_000))
             .unwrap();
