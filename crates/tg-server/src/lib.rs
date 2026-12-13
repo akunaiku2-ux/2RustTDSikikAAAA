@@ -292,9 +292,7 @@ fn stream_body(content: Arc<dyn Content>, id: String, reads: Vec<ChunkRead>) -> 
                 Ok(bytes) => bytes,
                 Err(error) => {
                     let message = error.to_string();
-                    let _ = sender
-                        .send(Err(std::io::Error::other(message)))
-                        .await;
+                    let _ = sender.send(Err(std::io::Error::other(message))).await;
                     return;
                 }
             };
