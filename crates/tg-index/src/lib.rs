@@ -69,6 +69,227 @@ impl ChannelView {
     }
 }
 
+/// The caption prefix that marks a message as one of ours.
+pub const CAPTION_PREFIX: &str = "TGCLD1";
+
+/// The separator between caption fields. It is `|` so a path that itself
+/// contains `|` still parses: the caption is split from the right.
+pub const CAPTION_SEPARATOR: char = '|';
+
+/// A parsed message caption: which part of which file this message carries.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Caption {
+    /// Plaintext drive path, exactly as the uploader wrote it.
+    pub path: String,
+    /// Zero-based part index.
+    pub part_index: i64,
+    /// Plaintext part size in bytes.
+    pub size: i64,
+    /// SHA-256 hex of the plaintext part.
+    pub sha256: String,
+}
+
+impl Caption {
+    /// Turns this caption into the channel part a message carries.
+    pub fn to_channel_part(&self, message_id: i64) -> ChannelPart {
+        ChannelPart {
+            message_id,
+            path: self.path.clone(),
+            part_index: self.part_index,
+            size: self.size,
+            sha256: self.sha256.clone(),
+        }
+    }
+}
+
+/// Why a caption could not be read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum CaptionError {
+    /// The caption is not a `TGCLD1` caption.
+    NotOurs,
+    /// A field is absent.
+    MissingField {
+        /// Which field.
+        field: &'static str,
+    },
+    /// The path is empty.
+    EmptyPath,
+    /// A negative part index or size.
+    Negative {
+        /// Which field.
+        field: &'static str,
+        /// The offending text.
+        value: String,
+    },
+    /// A part index or size is not a number.
+    NotANumber {
+        /// Which field.
+        field: &'static str,
+        /// The offending text.
+        value: String,
+    },
+    /// The digest is not 64 hex characters.
+    BadDigest(String),
+}
+
+impl std::fmt::Display for CaptionError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::NotOurs => write!(f, "not a TGCLD1 caption"),
+            Self::MissingField { field } => write!(f, "caption is missing {field}"),
+            Self::EmptyPath => write!(f, "caption path is empty"),
+            Self::Negative { field, value } => write!(f, "caption {field} is negative: {value}"),
+            Self::NotANumber { field, value } => write!(f, "caption {field} is not a number: {value}"),
+            Self::BadDigest(value) => write!(f, "caption sha256 is not 64 hex characters: {value}"),
+        }
+    }
+}
+
+impl std::error::Error for CaptionError {}
+
+fn parse_count(field: &'static str, value: &str) -> Result<i64, CaptionError> {
+    let parsed = value
+        .parse::<i64>()
+        .map_err(|_| CaptionError::NotANumber {
+            field,
+            value: value.to_owned(),
+        })?;
+    if parsed < 0 {
+        return Err(CaptionError::Negative {
+            field,
+            value: value.to_owned(),
+        });
+    }
+    Ok(parsed)
+}
+
+/// Builds the caption for one uploaded part.
+///
+/// # Errors
+///
+/// Returns a [`CaptionError`] when the path is empty, the counts are negative
+/// or the digest is not 64 hex characters, so a bad caption can never be
+/// written.
+pub fn format_caption(
+    path: &str,
+    part_index: i64,
+    size: i64,
+    sha256: &str,
+) -> Result<String, CaptionError> {
+    if path.is_empty() {
+        return Err(CaptionError::EmptyPath);
+    }
+    if part_index < 0 {
+        return Err(CaptionError::Negative {
+            field: "part index",
+            value: part_index.to_string(),
+        });
+    }
+    if size < 0 {
+        return Err(CaptionError::Negative {
+            field: "size",
+            value: size.to_string(),
+        });
+    }
+    if !is_hex_digest(sha256) {
+        return Err(CaptionError::BadDigest(sha256.to_owned()));
+    }
+    Ok([
+        CAPTION_PREFIX,
+        path,
+        &part_index.to_string(),
+        &size.to_string(),
+        sha256,
+    ]
+    .join(&CAPTION_SEPARATOR.to_string()))
+}
+
+/// Reads a caption back.
+///
+/// # Errors
+///
+/// Returns [`CaptionError::NotOurs`] when the caption belongs to another app,
+/// and the other variants when a `TGCLD1` caption is malformed.
+pub fn parse_caption(caption: &str) -> Result<Caption, CaptionError> {
+    // `prefix|path|part|size|sha256`, where the path may itself contain the
+    // separator, so the fields are taken from the right and the path is
+    // whatever sits between the prefix and them.
+    let fields: Vec<&str> = caption.split(CAPTION_SEPARATOR).collect();
+    if fields.first().copied() != Some(CAPTION_PREFIX) {
+        return Err(CaptionError::NotOurs);
+    }
+    if fields.len() < 5 {
+        let field = match 5 - fields.len() {
+            1 => "sha256",
+            2 => "size",
+            3 => "part index",
+            _ => "path",
+        };
+        return Err(CaptionError::MissingField { field });
+    }
+
+    let sha256 = fields[fields.len() - 1];
+    let size = fields[fields.len() - 2];
+    let part_index = fields[fields.len() - 3];
+    let path = fields[1..fields.len() - 3].join(&CAPTION_SEPARATOR.to_string());
+
+    if path.is_empty() {
+        return Err(CaptionError::EmptyPath);
+    }
+    if !is_hex_digest(sha256) {
+        return Err(CaptionError::BadDigest(sha256.to_owned()));
+    }
+    Ok(Caption {
+        part_index: parse_count("part index", part_index)?,
+        size: parse_count("size", size)?,
+        path,
+        sha256: sha256.to_owned(),
+    })
+}
+
+/// One message from a channel listing, before its caption is read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RawMessage {
+    /// Telegram message id, the join key with the index.
+    pub message_id: i64,
+    /// The message caption, which may belong to another app.
+    pub caption: String,
+}
+
+/// A listing turned into a channel view.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Scan {
+    /// Parts recognised as ours.
+    pub view: ChannelView,
+    /// Message ids whose caption is not a `TGCLD1` caption.
+    pub ignored: Vec<i64>,
+}
+
+/// Turns a channel listing into a [`ChannelView`].
+///
+/// Captions that are not ours are skipped and reported in [`Scan::ignored`]; a
+/// `TGCLD1` caption that is malformed is an error, because silently dropping it
+/// would hide a part the index still points at.
+///
+/// # Errors
+///
+/// Returns the first [`CaptionError`] for a malformed `TGCLD1` caption.
+pub fn scan_messages(messages: &[RawMessage]) -> Result<Scan, CaptionError> {
+    let mut parts = Vec::new();
+    let mut ignored = Vec::new();
+    for message in messages {
+        match parse_caption(&message.caption) {
+            Ok(caption) => parts.push(caption.to_channel_part(message.message_id)),
+            Err(CaptionError::NotOurs) => ignored.push(message.message_id),
+            Err(error) => return Err(error),
+        }
+    }
+    Ok(Scan {
+        view: ChannelView { parts },
+        ignored,
+    })
+}
+
 /// An in-memory view of the index, in any order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Snapshot {
@@ -1000,5 +1221,191 @@ mod tests {
         let report = index.verify().unwrap();
         assert_eq!(report.confirmed(), 0);
         assert_eq!(report.problems().len(), 1);
+    }
+
+    fn digest(byte: u8) -> String {
+        (0..SHA256_HEX_LEN).map(|_| format!("{byte:02x}")).collect()
+    }
+
+    fn message(message_id: i64, caption: &str) -> RawMessage {
+        RawMessage {
+            message_id,
+            caption: caption.to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_caption_round_trips() {
+        let caption = format_caption("folder/video.mp4", 3, 1_900_000_000, &digest(0xab)).unwrap();
+        assert_eq!(
+            caption,
+            format!("TGCLD1|folder/video.mp4|3|1900000000|{}", digest(0xab))
+        );
+        let parsed = parse_caption(&caption).unwrap();
+        assert_eq!(parsed.path, "folder/video.mp4");
+        assert_eq!(parsed.part_index, 3);
+        assert_eq!(parsed.size, 1_900_000_000);
+        assert_eq!(parsed.sha256, digest(0xab));
+    }
+
+    #[test]
+    fn a_path_may_contain_the_separator_and_spaces() {
+        let path = "weird | name/with spaces.bin";
+        let caption = format_caption(path, 0, 10, &digest(1)).unwrap();
+        let parsed = parse_caption(&caption).unwrap();
+        assert_eq!(parsed.path, path);
+    }
+
+    #[test]
+    fn a_caption_of_another_app_is_not_ours() {
+        assert_eq!(parse_caption("hello world"), Err(CaptionError::NotOurs));
+        assert_eq!(parse_caption(""), Err(CaptionError::NotOurs));
+        assert_eq!(
+            parse_caption(&format!("TGCLD2|a|0|1|{}", digest(2))),
+            Err(CaptionError::NotOurs)
+        );
+    }
+
+    #[test]
+    fn a_caption_with_too_few_fields_is_rejected() {
+        assert!(matches!(
+            parse_caption("TGCLD1|a|0|1"),
+            Err(CaptionError::MissingField { field: "sha256" })
+        ));
+        assert!(matches!(
+            parse_caption("TGCLD1|a|0"),
+            Err(CaptionError::MissingField { field: "size" })
+        ));
+    }
+
+    #[test]
+    fn an_empty_path_is_rejected() {
+        assert!(matches!(
+            parse_caption(&format!("TGCLD1||0|1|{}", digest(3))),
+            Err(CaptionError::EmptyPath)
+        ));
+        assert_eq!(
+            format_caption("", 0, 1, &digest(3)),
+            Err(CaptionError::EmptyPath)
+        );
+    }
+
+    #[test]
+    fn negative_counts_are_rejected() {
+        assert!(matches!(
+            parse_caption(&format!("TGCLD1|a|-1|1|{}", digest(4))),
+            Err(CaptionError::Negative { field: "part index", .. })
+        ));
+        assert!(matches!(
+            parse_caption(&format!("TGCLD1|a|0|-1|{}", digest(4))),
+            Err(CaptionError::Negative { field: "size", .. })
+        ));
+        assert_eq!(
+            format_caption("a", -1, 1, &digest(4)),
+            Err(CaptionError::Negative {
+                field: "part index",
+                value: "-1".to_owned()
+            })
+        );
+        assert_eq!(
+            format_caption("a", 0, -1, &digest(4)),
+            Err(CaptionError::Negative {
+                field: "size",
+                value: "-1".to_owned()
+            })
+        );
+    }
+
+    #[test]
+    fn a_non_numeric_count_is_rejected() {
+        assert!(matches!(
+            parse_caption(&format!("TGCLD1|a|x|1|{}", digest(5))),
+            Err(CaptionError::NotANumber { field: "part index", .. })
+        ));
+        assert!(matches!(
+            parse_caption(&format!("TGCLD1|a|0|y|{}", digest(5))),
+            Err(CaptionError::NotANumber { field: "size", .. })
+        ));
+    }
+
+    #[test]
+    fn a_digest_of_the_wrong_shape_is_rejected() {
+        assert!(matches!(
+            parse_caption("TGCLD1|a|0|1|zz"),
+            Err(CaptionError::BadDigest(_))
+        ));
+        assert_eq!(
+            format_caption("a", 0, 1, "short"),
+            Err(CaptionError::BadDigest("short".to_owned()))
+        );
+    }
+
+    #[test]
+    fn scan_messages_splits_ours_from_the_rest() {
+        let messages = vec![
+            message(11, "a normal channel message"),
+            message(12, &format_caption("a.bin", 0, 5, &digest(6)).unwrap()),
+            message(13, ""),
+            message(14, &format_caption("a.bin", 1, 5, &digest(7)).unwrap()),
+        ];
+        let scan = scan_messages(&messages).unwrap();
+        assert_eq!(scan.ignored, vec![11, 13]);
+        assert_eq!(scan.view.len(), 2);
+        assert_eq!(scan.view.parts[0].message_id, 12);
+        assert_eq!(scan.view.parts[0].path, "a.bin");
+        assert_eq!(scan.view.parts[1].message_id, 14);
+    }
+
+    #[test]
+    fn a_malformed_caption_is_an_error_not_a_skip() {
+        let messages = vec![
+            message(21, "not ours"),
+            message(22, "TGCLD1|a|0|1|bad"),
+        ];
+        assert!(matches!(
+            scan_messages(&messages),
+            Err(CaptionError::BadDigest(_))
+        ));
+    }
+
+    #[test]
+    fn an_empty_listing_is_an_empty_view() {
+        let scan = scan_messages(&[]).unwrap();
+        assert!(scan.view.is_empty());
+        assert!(scan.ignored.is_empty());
+    }
+
+    #[test]
+    fn a_caption_becomes_a_channel_part() {
+        let caption = Caption {
+            path: "a.bin".to_owned(),
+            part_index: 2,
+            size: 9,
+            sha256: digest(8),
+        };
+        let part = caption.to_channel_part(77);
+        assert_eq!(part.message_id, 77);
+        assert_eq!(part.path, "a.bin");
+        assert_eq!(part.part_index, 2);
+        assert_eq!(part.size, 9);
+        assert_eq!(part.sha256, digest(8));
+    }
+
+    #[test]
+    fn scan_issues_still_apply_to_a_parsed_view() {
+        let messages = vec![
+            message(31, &format_caption("a.bin", 1, 5, &digest(9)).unwrap()),
+            message(32, &format_caption("a.bin", 2, 5, &digest(9)).unwrap()),
+        ];
+        let scan = scan_messages(&messages).unwrap();
+        let issues = scan_issues(&scan.view);
+        assert_eq!(issues.len(), 1);
+        assert!(matches!(
+            issues[0],
+            ScanIssue::NotZeroBased {
+                ref path,
+                first: 1
+            } if path == "a.bin"
+        ));
     }
 }
