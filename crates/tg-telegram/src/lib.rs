@@ -312,13 +312,7 @@ mod tests {
             },
         )
         .unwrap();
-        let third = advance(
-            second,
-            AuthState::Authorized {
-                user_id: 4242,
-            },
-        )
-        .unwrap();
+        let third = advance(second, AuthState::Authorized { user_id: 4242 }).unwrap();
         assert!(third.is_authorized());
         assert!(third.is_terminal());
     }
@@ -332,13 +326,7 @@ mod tests {
             },
         )
         .unwrap();
-        let done = advance(
-            state,
-            AuthState::Authorized {
-                user_id: 7,
-            },
-        )
-        .unwrap();
+        let done = advance(state, AuthState::Authorized { user_id: 7 }).unwrap();
         assert!(done.is_authorized());
     }
 
@@ -389,9 +377,12 @@ mod tests {
         )
         .is_err());
         assert_eq!(
-            advance(AuthState::Fresh, AuthState::Failed {
-                reason: "cancelled".to_string()
-            })
+            advance(
+                AuthState::Fresh,
+                AuthState::Failed {
+                    reason: "cancelled".to_string()
+                }
+            )
             .unwrap(),
             AuthState::Failed {
                 reason: "cancelled".to_string()
@@ -410,9 +401,12 @@ mod tests {
                 phone: "+628123456789".to_string(),
             },
         ] {
-            assert!(advance(state, AuthState::Failed {
-                reason: "x".to_string()
-            })
+            assert!(advance(
+                state,
+                AuthState::Failed {
+                    reason: "x".to_string()
+                }
+            )
             .is_ok());
         }
     }
