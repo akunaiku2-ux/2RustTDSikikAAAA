@@ -695,8 +695,8 @@ mod tests {
     #[test]
     fn metadata_rejects_a_wrong_row_or_column() {
         let key = vec![0x5au8; tg_core_keys::KEY_LEN];
-        let blob = seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec())
-            .expect("sealed");
+        let blob =
+            seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec()).expect("sealed");
         assert!(open_metadata(blob.clone(), key.clone(), 8, "name".to_owned()).is_none());
         assert!(open_metadata(blob, key, 7, "path".to_owned()).is_none());
     }
