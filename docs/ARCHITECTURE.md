@@ -36,13 +36,15 @@ cross-checked for `aarch64-linux-android`.
 | `tg-fetch` | HTTP(S) link download | planned F6 |
 | `tg-torrent` | librqbit integration | planned F6 |
 
-## Android modules (planned)
+## Android modules
 
-`app` (single Activity + Navigation Compose), `core-bridge` (UniFFI + secure
-store), `core-designsystem`, and `feature-*` modules (drive, filedetail,
-transfers, backup, foldersync, vault, torrent, player, channels, cache, sync,
-settings, onboarding, accounts), plus `TransferService`, `TorrentService`,
-`BackupWorker`, `MediaObserver`, `PlayerActivity`.
+One `app` module today: `MainActivity` + `ui/theme`, `ui/drive`
+(`DriveScreen`, `DriveViewModel`, `DriveUiState`), `data`
+(`DriveRepository`, `DriveFile`, `SyncState`) and `util/Format`. Planned split:
+`core-bridge` (UniFFI + secure store), `core-designsystem`, and `feature-*`
+modules (filedetail, transfers, backup, foldersync, vault, torrent, player,
+channels, cache, sync, settings, onboarding, accounts), plus `TransferService`,
+`TorrentService`, `BackupWorker`, `MediaObserver`, `PlayerActivity`.
 
 ## Data flow (F0)
 

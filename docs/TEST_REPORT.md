@@ -16,10 +16,10 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49079141163
-- Run ID: `49079141163`
-- Commit: `3ce0027861a8f997f99972913f9848b02735804d`
-- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49088911309
+- Run ID: `49088911309`
+- Commit: `32c72ffefe041374484c0f9218fe7f7540fb4677`
+- Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify, report)
 
 ## Rust results
 
@@ -48,7 +48,8 @@ Run `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`. Log:
 
 | Suite | Tests | Result |
 | --- | --- | --- |
-| `FormatTest` | 4 | ok |
+| `FormatTest` | 5 | ok |
+| `DriveUiStateTest` | 4 | ok |
 | `:app:lintDebug` | — | BUILD SUCCESSFUL |
 
 ## APK verification (run `49020301867`)
@@ -99,6 +100,7 @@ Run `49086921117`, commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`. Log:
 | `49085688165` | clippy: `io::Error::new(ErrorKind::Other, ..)` | `io::Error::other` |
 | `49086072423` | rustfmt: the `io::Error::other` line | joined to one line |
 | `49086511241` | 3 `tg-server` auth tests got 200 instead of 401 | the bearer check was only on `/health`; added to both file routes |
+| `49088158996` | lint `NonObservableLocale`: `Locale.getDefault()` in a composable | read `LocalLocale.current.platformLocale` instead |
 
 ## Not tested
 

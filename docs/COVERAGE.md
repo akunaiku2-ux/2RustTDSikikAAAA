@@ -27,7 +27,8 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 
 | Test | Count | Covers |
 | --- | --- | --- |
-| `FormatTest` | 4 | byte formatting at B/KB/MB/GB/TB/PB boundaries |
+| `FormatTest` | 5 | byte formatting at B/KB/MB/GB/TB/PB boundaries |
+| `DriveUiStateTest` | 4 | domain→UI mapping, display ordering (failed first, then largest, then name), case-insensitive name order, initial state |
 
 Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
@@ -38,15 +39,24 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
   [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
 - No Android Keystore interaction yet: the vault unwraps the master key on the
   Kotlin side and passes it in. [BELUM DIVERIFIKASI DI PERANGKAT]
-- `tg-server` is tested against an in-memory [`Content`] source; a
+- `tg-server` is tested against an in-memory `Content` source; a
   Telegram-backed source (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
+- The Compose screen is not covered by an instrumented test yet
+  [BELUM DIVERIFIKASI DI PERANGKAT]; only the pure state mapping is unit-tested.
+- The drive list is backed by `EmptyDriveRepository`; reading `tg-store`
+  through UniFFI is F5.
 - No multi-bot pool with real connections (only the pure policy is tested).
 - The `tg-index` reconciler is tested against hand-built snapshots; joining it
   to a real channel scan (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Evidence
 
-- Run `49086921117` (commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`),
+- Run `49088911309` (commit `32c72ffefe041374484c0f9218fe7f7540fb4677`),
+  conclusion `success`: 196 Rust tests (all crates above) plus Kotlin
+  `FormatTest` 5/5, `DriveUiStateTest` 4/4, lint BUILD SUCCESSFUL. APK
+  14,636,965 B, arm64-v8a only, `libtg_ffi.so` 785,704 B, zipalign OK,
+  apksigner v2 Verifies. Log: `reports/49088911309.md`.
+- Earlier green run `49086921117` (commit `6c5983a2f3b7b27bcaec81f3689aa185d367e6db`),
   conclusion `success`: `tg-chunk` 22/22, `tg-core-keys` 14/14, `tg-core-types`
   15/15, `tg-crypto` 16/16, `tg-index` 19/19, `tg-pool` 8/8, `tg-server` 17/17,
   `tg-store` 20/20, `tg-stream` 18/18, `tg-sync` 13/13, `tg-telegram` 13/13,

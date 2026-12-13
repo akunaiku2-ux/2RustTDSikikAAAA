@@ -17,7 +17,7 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | `tg-index` test suite (19 tests, includes a live in-memory `Store` reconcile) | 0.00 s | `reports/49084057487.md`; reconciler is pure row arithmetic |
 | `tg-server` test suite (17 tests, includes an 8 MiB stream and a real socket round trip) | 0.87 s | `reports/49086921117.md`; dominated by the tokio runtime, not by I/O |
 | `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
-| Debug APK size | 14,598,295 B (13.9 MiB) | `apk-verify.log`, run `49084057487` (14,341,071 B at F0) |
+| Debug APK size | 14,636,965 B (14.0 MiB) | `apk-verify.log`, run `49088911309` (14,598,295 B before `lifecycle-runtime-compose`, 14,341,071 B at F0) |
 | `lib/arm64-v8a/libtg_ffi.so` | 785,704 B | `unzip -l` in `apk-verify.log` (544,864 B at F0) |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
 | CI total (5 jobs) | ~5–6 min | Actions run timings |

@@ -166,13 +166,30 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - Rust tests total 196; Kotlin JVM tests 4; APK unchanged (14,598,295 B) —
   `tg-server` is not yet a `tg-ffi` dependency
 
+**F4: Compose drive screen DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49088911309
+- Run ID: `49088911309`, commit `32c72ffefe041374484c0f9218fe7f7540fb4677`
+- Conclusion: `success` (all five jobs)
+- `MainActivity` now hosts a Material 3 drive list: `DriveRepository` seam,
+  `DriveViewModel` (`StateFlow<DriveUiState>` + `collectAsStateWithLifecycle`),
+  `DriveScreen` (top bar, refresh, empty state, extended FAB, per-file rows with
+  size, part count and sync state). Shapes use the Expressive corner radii.
+- Strings ship in English (`values`) and Indonesian (`values-id`).
+- `Format.bytes` takes a `Locale`; the UI passes `LocalLocale.current`.
+- Kotlin JVM tests: `FormatTest` 5 + `DriveUiStateTest` 4; lint BUILD SUCCESSFUL.
+  APK 14,636,965 B (was 14,598,295 B — the added `lifecycle-runtime-compose`).
+- Lint caught `NonObservableLocale` on `Locale.getDefault()` in a composable
+  (run `49088158996`); fixed in `32c72ff`.
+- The list is empty by design until the `tg-store` bridge lands (F5).
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
 - [x] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index)
-- [ ] F4 UI
+- [x] F4 UI shell (loopback streaming server + Compose drive list)
 - [ ] F5 device measurements
 - [ ] F6 performance
 - [ ] F7 integration
