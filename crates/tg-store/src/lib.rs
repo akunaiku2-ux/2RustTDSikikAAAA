@@ -225,7 +225,10 @@ impl std::fmt::Display for FsckIssue {
                 f,
                 "file {file_id} declares {expected} parts but {actual} are stored"
             ),
-            Self::OrphanPart { file_id, part_index } => {
+            Self::OrphanPart {
+                file_id,
+                part_index,
+            } => {
                 write!(f, "part {part_index} of missing file {file_id}")
             }
             Self::BadSyncState { file_id, value } => {
@@ -357,7 +360,8 @@ impl Store {
              FROM files ORDER BY mtime DESC, id DESC LIMIT ?1 OFFSET ?2",
         )?;
         let rows = stmt.query_map(params![limit, offset], row_to_file)?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     /// Number of indexed files.
@@ -412,11 +416,17 @@ impl Store {
              FROM parts WHERE file_id = ?1 ORDER BY part_index",
         )?;
         let rows = stmt.query_map(params![file_id], row_to_part)?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     /// Records the Telegram message id of a part.
-    pub fn set_part_message(&self, file_id: i64, part_index: i64, message_id: i64) -> Result<(), StoreError> {
+    pub fn set_part_message(
+        &self,
+        file_id: i64,
+        part_index: i64,
+        message_id: i64,
+    ) -> Result<(), StoreError> {
         self.conn.execute(
             "UPDATE parts SET message_id = ?1 WHERE file_id = ?2 AND part_index = ?3",
             params![message_id, file_id, part_index],
@@ -453,7 +463,8 @@ impl Store {
                 at: row.get(4)?,
             })
         })?;
-        rows.collect::<Result<Vec<_>, _>>().map_err(StoreError::from)
+        rows.collect::<Result<Vec<_>, _>>()
+            .map_err(StoreError::from)
     }
 
     /// Deletes a file and its parts.
@@ -476,7 +487,11 @@ impl Store {
             .conn
             .prepare("SELECT id, part_count, sync_state FROM files")?;
         let files = stmt.query_map([], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?, row.get::<_, i64>(2)?))
+            Ok((
+                row.get::<_, i64>(0)?,
+                row.get::<_, i64>(1)?,
+                row.get::<_, i64>(2)?,
+            ))
         })?;
         for file in files {
             let (id, part_count, sync_state) = file?;
@@ -500,14 +515,13 @@ impl Store {
             }
         }
 
-        let mut stmt = self
-            .conn
-            .prepare("SELECT p.file_id, p.part_index FROM parts p
+        let mut stmt = self.conn.prepare(
+            "SELECT p.file_id, p.part_index FROM parts p
                       LEFT JOIN files f ON f.id = p.file_id
-                      WHERE f.id IS NULL")?;
-        let orphans = stmt.query_map([], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?))
-        })?;
+                      WHERE f.id IS NULL",
+        )?;
+        let orphans =
+            stmt.query_map([], |row| Ok((row.get::<_, i64>(0)?, row.get::<_, i64>(1)?)))?;
         for orphan in orphans {
             let (file_id, part_index) = orphan?;
             issues.push(FsckIssue::OrphanPart {
@@ -796,7 +810,9 @@ mod tests {
     #[test]
     fn oplog_is_ordered_and_incremental() {
         let store = store();
-        let first = store.append_oplog("upload", "/a", Some("{\"n\":1}")).unwrap();
+        let first = store
+            .append_oplog("upload", "/a", Some("{\"n\":1}"))
+            .unwrap();
         let second = store.append_oplog("delete", "/b", None).unwrap();
         assert!(second > first);
         let entries = store.oplog_after(0, 10).unwrap();
@@ -871,10 +887,7 @@ mod tests {
             .unwrap();
         store
             .conn
-            .execute(
-                "UPDATE files SET sync_state = 9 WHERE id = ?1",
-                params![id],
-            )
+            .execute("UPDATE files SET sync_state = 9 WHERE id = ?1", params![id])
             .unwrap();
         let issues = store.fsck().unwrap();
         assert_eq!(
