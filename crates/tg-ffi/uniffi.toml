@@ -1,0 +1,7 @@
+# UniFFI Kotlin binding configuration for `tg-ffi`.
+[bindings.kotlin]
+# The generated Object finalizer uses `android.system.SystemCleaner` on API 33+
+# and JNA's own cleaner below that, so minSdk 26 stays supported.
+android_cleaner = true
+# minSdk 26 is below 28, so keep the generated code Java 8 compatible.
+java_8_compatible = true

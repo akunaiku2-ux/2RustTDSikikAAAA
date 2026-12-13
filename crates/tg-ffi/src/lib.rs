@@ -412,7 +412,9 @@ impl IndexHandle {
     /// Every indexed file, newest modification first.
     fn list_files(&self) -> Result<Vec<StoredFile>, IndexError> {
         let store = lock_store(self)?;
-        let rows = store.list_files(i64::MAX, 0).map_err(|_| IndexError::Store)?;
+        let rows = store
+            .list_files(i64::MAX, 0)
+            .map_err(|_| IndexError::Store)?;
         Ok(rows.iter().map(StoredFile::from_row).collect())
     }
 
@@ -481,7 +483,9 @@ impl IndexHandle {
     /// Reads the oplog after a sequence, oldest first.
     fn oplog_after(&self, seq: i64, limit: i64) -> Result<Vec<OplogEntry>, IndexError> {
         let store = lock_store(self)?;
-        let rows = store.oplog_after(seq, limit).map_err(|_| IndexError::Store)?;
+        let rows = store
+            .oplog_after(seq, limit)
+            .map_err(|_| IndexError::Store)?;
         Ok(rows
             .iter()
             .map(|entry| OplogEntry {
@@ -496,7 +500,9 @@ impl IndexHandle {
 
     /// Deletes a file and its parts.
     fn delete_file(&self, file_id: i64) -> Result<(), IndexError> {
-        lock_store(self)?.delete_file(file_id).map_err(|_| IndexError::Store)
+        lock_store(self)?
+            .delete_file(file_id)
+            .map_err(|_| IndexError::Store)
     }
 
     /// Checks internal consistency.
@@ -522,12 +528,10 @@ impl IndexHandle {
                     file_id: *file_id,
                     part_index: *part_index,
                 },
-                tg_store::FsckIssue::BadSyncState { file_id, value } => {
-                    FsckIssue::BadSyncState {
-                        file_id: *file_id,
-                        value: *value,
-                    }
-                }
+                tg_store::FsckIssue::BadSyncState { file_id, value } => FsckIssue::BadSyncState {
+                    file_id: *file_id,
+                    value: *value,
+                },
             })
             .collect())
     }
