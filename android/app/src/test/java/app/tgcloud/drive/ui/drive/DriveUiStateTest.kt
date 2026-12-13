@@ -50,4 +50,11 @@ class DriveUiStateTest {
         assertTrue(!state.loading)
         assertTrue(!state.failed)
     }
+
+    @Test
+    fun a_pending_count_is_kept_even_when_the_list_is_empty() {
+        val state = DriveUiState(pendingCount = 3)
+        assertTrue(state.files.isEmpty())
+        assertEquals(3, state.pendingCount)
+    }
 }
