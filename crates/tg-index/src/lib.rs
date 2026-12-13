@@ -1030,7 +1030,7 @@ mod tests {
             ],
         };
         let report = reconcile(&snapshot, &empty_view());
-        assert_eq!(report.pending_uploads(), vec![(1, 0), (2, 0)]);
+        assert_eq!(report.pending_uploads(), vec![(1, 0), (2, 0), (2, 1)]);
     }
 
     #[test]
