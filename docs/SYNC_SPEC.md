@@ -35,6 +35,7 @@ CREATE TABLE outbox (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   pair_id       INTEGER NOT NULL,
   relative_path TEXT    NOT NULL,
+  payload       TEXT,                -- rename: old path; upload: local file
   operation     TEXT    NOT NULL,    -- 'upload' | 'delete' | 'rename' | 'mkdir'
   attempts      INTEGER NOT NULL DEFAULT 0,
   last_error    TEXT,

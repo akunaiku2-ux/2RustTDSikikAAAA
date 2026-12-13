@@ -404,6 +404,8 @@ pub struct StoredOutboxEntry {
     pub op: StoredOutboxOp,
     /// Drive path the operation concerns.
     pub path: String,
+    /// Operation-specific detail: a rename's old path, an upload's local file.
+    pub payload: Option<String>,
     /// Attempts already made.
     pub attempts: i64,
     /// Last failure, if any.
@@ -559,7 +561,12 @@ impl IndexHandle {
     }
 
     /// Queues a local change and returns its id.
-    fn push_outbox(&self, op: StoredOutboxOp, path: String) -> Result<i64, IndexError> {
+    fn push_outbox(
+        &self,
+        op: StoredOutboxOp,
+        path: String,
+        payload: Option<String>,
+    ) -> Result<i64, IndexError> {
         let store_op = match op {
             StoredOutboxOp::Upload => tg_store::OutboxOp::Upload,
             StoredOutboxOp::Delete => tg_store::OutboxOp::Delete,
@@ -567,7 +574,7 @@ impl IndexHandle {
             StoredOutboxOp::Mkdir => tg_store::OutboxOp::Mkdir,
         };
         lock_store(self)?
-            .push_outbox(store_op, &path)
+            .push_outbox(store_op, &path, payload.as_deref())
             .map_err(|_| IndexError::Store)
     }
 
@@ -581,6 +588,7 @@ impl IndexHandle {
                 id: entry.id,
                 op: entry.op.into(),
                 path: entry.path.clone(),
+                payload: entry.payload.clone(),
                 attempts: entry.attempts,
                 last_error: entry.last_error.clone(),
                 created_at: entry.created_at,
@@ -809,10 +817,14 @@ mod tests {
         assert_eq!(handle.outbox_count().unwrap(), 0);
 
         let first = handle
-            .push_outbox(StoredOutboxOp::Upload, "clip.mp4".to_owned())
+            .push_outbox(
+                StoredOutboxOp::Upload,
+                "clip.mp4".to_owned(),
+                Some("/cache/clip.mp4".to_owned()),
+            )
             .unwrap();
         let second = handle
-            .push_outbox(StoredOutboxOp::Delete, "old.bin".to_owned())
+            .push_outbox(StoredOutboxOp::Delete, "old.bin".to_owned(), None)
             .unwrap();
         assert!(second > first);
         assert_eq!(handle.outbox_count().unwrap(), 2);
@@ -822,6 +834,8 @@ mod tests {
         assert_eq!(entries[0].id, first);
         assert_eq!(entries[0].op, StoredOutboxOp::Upload);
         assert_eq!(entries[0].path, "clip.mp4");
+        assert_eq!(entries[0].payload.as_deref(), Some("/cache/clip.mp4"));
+        assert_eq!(entries[1].payload, None);
         assert_eq!(entries[0].attempts, 0);
         assert!(entries[0].last_error.is_none());
         assert!(entries[0].not_before.is_none());
@@ -834,7 +848,7 @@ mod tests {
     fn the_bridge_rejects_an_empty_outbox_path() {
         let handle = IndexHandle::open_memory();
         assert!(handle
-            .push_outbox(StoredOutboxOp::Rename, String::new())
+            .push_outbox(StoredOutboxOp::Rename, String::new(), None)
             .is_err());
         assert_eq!(handle.outbox_count().unwrap(), 0);
     }

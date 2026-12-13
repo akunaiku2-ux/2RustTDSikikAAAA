@@ -12,7 +12,8 @@
 //! requires.
 //!
 //! Schema migration is a single `user_version` number; the schema is created
-//! idempotently on open.
+//! idempotently on open, and an existing database is altered in place when a
+//! version adds a column.
 
 #![forbid(unsafe_code)]
 
@@ -21,7 +22,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{params, Connection, OptionalExtension};
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i64 = 2;
+pub const SCHEMA_VERSION: i64 = 3;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS files (
@@ -58,6 +59,7 @@ CREATE TABLE IF NOT EXISTS outbox (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     op         TEXT    NOT NULL,
     path       TEXT    NOT NULL,
+    payload    TEXT,
     attempts   INTEGER NOT NULL DEFAULT 0,
     last_error TEXT,
     created_at INTEGER NOT NULL,
@@ -194,6 +196,9 @@ pub struct OutboxEntry {
     pub op: OutboxOp,
     /// Drive path the operation concerns.
     pub path: String,
+    /// Operation-specific detail: a rename's old path, an upload's local file.
+    /// `None` for operations that need no second value.
+    pub payload: Option<String>,
     /// Attempts already made.
     pub attempts: i64,
     /// Last failure, if any.
@@ -378,6 +383,12 @@ impl Store {
     pub fn init_schema(&self) -> Result<(), StoreError> {
         self.conn.execute_batch("PRAGMA foreign_keys = ON;")?;
         self.conn.execute_batch(SCHEMA)?;
+        // v2 → v3: the outbox gained an optional payload (a rename's old path, an
+        // upload's local file). `CREATE TABLE IF NOT EXISTS` cannot add it.
+        if !table_has_column(&self.conn, "outbox", "payload")? {
+            self.conn
+                .execute_batch("ALTER TABLE outbox ADD COLUMN payload TEXT;")?;
+        }
         self.conn
             .pragma_update(None, "user_version", SCHEMA_VERSION)?;
         Ok(())
@@ -579,13 +590,19 @@ impl Store {
     /// # Errors
     ///
     /// Returns [`StoreError::EmptyPath`] for an empty path.
-    pub fn push_outbox(&self, op: OutboxOp, path: &str) -> Result<i64, StoreError> {
+    pub fn push_outbox(
+        &self,
+        op: OutboxOp,
+        path: &str,
+        payload: Option<&str>,
+    ) -> Result<i64, StoreError> {
         if path.is_empty() {
             return Err(StoreError::EmptyPath);
         }
         self.conn.execute(
-            "INSERT INTO outbox (op, path, attempts, created_at) VALUES (?1, ?2, 0, ?3)",
-            params![op.as_str(), path, now_ms()],
+            "INSERT INTO outbox (op, path, payload, attempts, created_at)
+             VALUES (?1, ?2, ?3, 0, ?4)",
+            params![op.as_str(), path, payload, now_ms()],
         )?;
         Ok(self.conn.last_insert_rowid())
     }
@@ -597,7 +614,7 @@ impl Store {
     /// Returns [`StoreError::BadOutboxOp`] when a stored operation is unknown.
     pub fn outbox(&self, limit: i64) -> Result<Vec<OutboxEntry>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, op, path, attempts, last_error, created_at, not_before
+            "SELECT id, op, path, attempts, last_error, created_at, not_before, payload
              FROM outbox
              ORDER BY created_at,
                       CASE op WHEN 'mkdir' THEN 0 WHEN 'upload' THEN 1
@@ -620,7 +637,7 @@ impl Store {
     /// Returns [`StoreError::BadOutboxOp`] when a stored operation is unknown.
     pub fn due_outbox(&self, now: i64, limit: i64) -> Result<Vec<OutboxEntry>, StoreError> {
         let mut stmt = self.conn.prepare(
-            "SELECT id, op, path, attempts, last_error, created_at, not_before
+            "SELECT id, op, path, attempts, last_error, created_at, not_before, payload
              FROM outbox WHERE not_before IS NULL OR not_before <= ?1
              ORDER BY created_at,
                       CASE op WHEN 'mkdir' THEN 0 WHEN 'upload' THEN 1
@@ -770,11 +787,25 @@ fn read_outbox_row(row: &rusqlite::Row<'_>) -> Result<OutboxEntry, StoreError> {
         id: row.get(0)?,
         op: OutboxOp::parse(&raw)?,
         path: row.get(2)?,
+        payload: row.get(7)?,
         attempts: row.get(3)?,
         last_error: row.get(4)?,
         created_at: row.get(5)?,
         not_before: row.get(6)?,
     })
+}
+
+/// Whether `table` already has `column`.
+fn table_has_column(conn: &Connection, table: &str, column: &str) -> Result<bool, StoreError> {
+    let mut stmt = conn.prepare(&format!("PRAGMA table_info({table})"))?;
+    let mut rows = stmt.query([])?;
+    while let Some(row) = rows.next()? {
+        let name: String = row.get(1)?;
+        if name == column {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 fn row_to_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<FileRow> {
@@ -1219,8 +1250,8 @@ mod tests {
     #[test]
     fn outbox_entries_are_returned_oldest_first() {
         let store = Store::open_in_memory().unwrap();
-        let first = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
-        let second = store.push_outbox(OutboxOp::Delete, "b.bin").unwrap();
+        let first = store.push_outbox(OutboxOp::Upload, "a.bin", None).unwrap();
+        let second = store.push_outbox(OutboxOp::Delete, "b.bin", None).unwrap();
 
         let entries = store.outbox(10).unwrap();
         assert_eq!(entries.len(), 2);
@@ -1239,7 +1270,7 @@ mod tests {
     fn outbox_rejects_an_empty_path() {
         let store = Store::open_in_memory().unwrap();
         assert!(matches!(
-            store.push_outbox(OutboxOp::Rename, "").unwrap_err(),
+            store.push_outbox(OutboxOp::Rename, "", None).unwrap_err(),
             StoreError::EmptyPath
         ));
         assert_eq!(store.outbox_count().unwrap(), 0);
@@ -1248,8 +1279,8 @@ mod tests {
     #[test]
     fn due_outbox_skips_a_future_deadline() {
         let store = Store::open_in_memory().unwrap();
-        let immediate = store.push_outbox(OutboxOp::Upload, "now.bin").unwrap();
-        let later = store.push_outbox(OutboxOp::Upload, "later.bin").unwrap();
+        let immediate = store.push_outbox(OutboxOp::Upload, "now.bin", None).unwrap();
+        let later = store.push_outbox(OutboxOp::Upload, "later.bin", None).unwrap();
         store
             .outbox_set_not_before(later, Some(now_ms() + 60_000))
             .unwrap();
@@ -1267,7 +1298,7 @@ mod tests {
     #[test]
     fn a_deadline_exactly_now_is_due() {
         let store = Store::open_in_memory().unwrap();
-        let id = store.push_outbox(OutboxOp::Mkdir, "folder").unwrap();
+        let id = store.push_outbox(OutboxOp::Mkdir, "folder", None).unwrap();
         let now = now_ms();
         store.outbox_set_not_before(id, Some(now)).unwrap();
         assert_eq!(store.due_outbox(now, 10).unwrap().len(), 1);
@@ -1276,7 +1307,7 @@ mod tests {
     #[test]
     fn mark_failed_counts_attempts_and_stores_the_error() {
         let store = Store::open_in_memory().unwrap();
-        let id = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
+        let id = store.push_outbox(OutboxOp::Upload, "a.bin", None).unwrap();
         let deadline = now_ms() + 1_000;
         store
             .outbox_mark_failed(id, "FLOOD_WAIT_30", deadline)
@@ -1295,7 +1326,7 @@ mod tests {
     #[test]
     fn done_removes_the_entry_and_is_idempotent() {
         let store = Store::open_in_memory().unwrap();
-        let id = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
+        let id = store.push_outbox(OutboxOp::Upload, "a.bin", None).unwrap();
         store.outbox_done(id).unwrap();
         assert_eq!(store.outbox_count().unwrap(), 0);
         store.outbox_done(id).unwrap();
@@ -1307,7 +1338,7 @@ mod tests {
         let store = Store::open_in_memory().unwrap();
         for index in 0..5 {
             store
-                .push_outbox(OutboxOp::Upload, &format!("f{index}.bin"))
+                .push_outbox(OutboxOp::Upload, &format!("f{index}.bin"), None)
                 .unwrap();
         }
         assert_eq!(store.outbox(2).unwrap().len(), 2);
@@ -1363,6 +1394,60 @@ mod tests {
         );
         assert_eq!(OutboxOp::Mkdir.rank(), 0);
         assert_eq!(OutboxOp::Delete.rank(), 3);
+    }
+
+    #[test]
+    fn an_outbox_payload_round_trips_and_defaults_to_none() {
+        let store = Store::open_in_memory().unwrap();
+        let with = store
+            .push_outbox(OutboxOp::Upload, "clip.mp4", Some("/cache/clip.mp4"))
+            .unwrap();
+        let without = store
+            .push_outbox(OutboxOp::Delete, "old.bin", None)
+            .unwrap();
+
+        let entries = store.outbox(10).unwrap();
+        let upload = entries.iter().find(|entry| entry.id == with).unwrap();
+        assert_eq!(upload.payload.as_deref(), Some("/cache/clip.mp4"));
+        let delete = entries.iter().find(|entry| entry.id == without).unwrap();
+        assert_eq!(delete.payload, None);
+    }
+
+    #[test]
+    fn a_v2_database_gains_the_outbox_payload_column() {
+        let dir = std::env::temp_dir();
+        let path = dir.join(format!("tg-store-v2-{}.sqlite", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        {
+            let conn = rusqlite::Connection::open(&path).unwrap();
+            conn.execute_batch(
+                "CREATE TABLE outbox (
+                    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+                    op         TEXT    NOT NULL,
+                    path       TEXT    NOT NULL,
+                    attempts   INTEGER NOT NULL DEFAULT 0,
+                    last_error TEXT,
+                    created_at INTEGER NOT NULL,
+                    not_before INTEGER
+                );
+                PRAGMA user_version = 2;",
+            )
+            .unwrap();
+        }
+
+        let store = Store::open(path.to_str().unwrap()).unwrap();
+        assert_eq!(store.schema_version().unwrap(), SCHEMA_VERSION);
+        let id = store
+            .push_outbox(OutboxOp::Upload, "clip.mp4", Some("/cache/clip.mp4"))
+            .unwrap();
+        let entry = store
+            .outbox(10)
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.id == id)
+            .unwrap();
+        assert_eq!(entry.payload.as_deref(), Some("/cache/clip.mp4"));
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

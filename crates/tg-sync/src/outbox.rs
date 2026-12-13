@@ -44,7 +44,7 @@ pub fn queue_plan(store: &Store, plan: &Plan) -> Result<usize, StoreError> {
         if pending.contains(&(op, path.to_owned())) {
             continue;
         }
-        store.push_outbox(op, path)?;
+        store.push_outbox(op, path, None)?;
         queued += 1;
     }
     Ok(queued)
