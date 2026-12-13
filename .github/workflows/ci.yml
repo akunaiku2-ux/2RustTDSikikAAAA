@@ -408,6 +408,12 @@ jobs:
                      "## \(.name)", ([.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "  - \(.name)"] | .[])' || true
             echo '```'
             echo
+            echo "## Test result lines"
+            echo '```'
+            find ci-logs -name 'test.log' -type f \
+              -exec grep -H -E 'Running unittests|test result:' {} \; || true
+            echo '```'
+            echo
             while IFS= read -r log; do
               [ -f "$log" ] || continue
               echo "## ${log#ci-logs/}"
