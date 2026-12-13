@@ -219,6 +219,8 @@ pub enum ChunkError {
         /// Number of parts present.
         actual: u32,
     },
+    /// The requested part index is not in the manifest.
+    UnknownPart(u32),
     /// Parts are not numbered `0..n` without gaps.
     PartIndex {
         /// Expected index.
@@ -263,6 +265,7 @@ impl std::fmt::Display for ChunkError {
             Self::PartCount { expected, actual } => {
                 write!(f, "manifest declares {expected} parts but has {actual}")
             }
+            Self::UnknownPart(index) => write!(f, "manifest has no part {index}"),
             Self::PartIndex { expected, found } => {
                 write!(f, "expected part {expected}, found part {found}")
             }
@@ -422,10 +425,7 @@ impl Manifest {
             .parts
             .iter()
             .find(|part| part.index == index)
-            .ok_or(ChunkError::PartIndex {
-                expected: index,
-                found: index + 1,
-            })?;
+            .ok_or(ChunkError::UnknownPart(index))?;
         plan_chunks(&PartSpec {
             index: part.index,
             start: 0,
@@ -725,6 +725,19 @@ mod tests {
             Manifest::from_json("{not json"),
             Err(ChunkError::Json(_))
         ));
+    }
+
+    #[test]
+    fn chunks_for_part_matches_the_part_size() {
+        let size = MTPROTO_CHUNK_SIZE * 2 + 5;
+        let manifest = Manifest::new("a", size, &[hash(1)], &hash(2)).unwrap();
+        let chunks = manifest.chunks_for_part(0).unwrap();
+        assert_eq!(chunks.len(), 3);
+        assert_eq!(chunks[2].size(), 5);
+        assert_eq!(
+            manifest.chunks_for_part(1).unwrap_err(),
+            ChunkError::UnknownPart(1)
+        );
     }
 
     #[test]
