@@ -664,6 +664,25 @@ impl Store {
             .map_err(StoreError::from)
     }
 
+    /// The earliest retry deadline that is still in the future, if any.
+    ///
+    /// A drain loop uses this to sleep until the next queued change is due
+    /// instead of polling. `None` means nothing is waiting on a deadline.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the deadline cannot be read.
+    pub fn outbox_next_due(&self, now: i64) -> Result<Option<i64>, StoreError> {
+        self.conn
+            .query_row(
+                "SELECT MIN(not_before) FROM outbox
+                 WHERE not_before IS NOT NULL AND not_before > ?1",
+                params![now],
+                |row| row.get::<_, Option<i64>>(0),
+            )
+            .map_err(StoreError::from)
+    }
+
     /// Records a failed attempt: increments `attempts`, stores the error and the
     /// next retry deadline.
     ///
@@ -1297,6 +1316,30 @@ mod tests {
         // The deferred entry is still queued, just not due.
         assert_eq!(store.outbox(10).unwrap().len(), 2);
         assert_eq!(store.outbox_count().unwrap(), 2);
+    }
+
+    #[test]
+    fn next_due_reports_the_earliest_future_deadline() {
+        let store = Store::open_in_memory().unwrap();
+        let now = now_ms();
+        assert_eq!(store.outbox_next_due(now).unwrap(), None);
+
+        let first = store
+            .push_outbox(OutboxOp::Upload, "first.bin", None)
+            .unwrap();
+        store
+            .outbox_set_not_before(first, Some(now + 60_000))
+            .unwrap();
+        let second = store
+            .push_outbox(OutboxOp::Upload, "second.bin", None)
+            .unwrap();
+        store
+            .outbox_set_not_before(second, Some(now + 10_000))
+            .unwrap();
+
+        assert_eq!(store.outbox_next_due(now).unwrap(), Some(now + 10_000));
+        // A deadline that has passed is no longer interesting.
+        assert_eq!(store.outbox_next_due(now + 60_000).unwrap(), None);
     }
 
     #[test]

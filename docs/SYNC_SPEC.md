@@ -130,6 +130,21 @@ A reconciliation report turns into at most two store writes, and never a delete:
 
 Implemented by `tg_index::repair` with `ScanScope`.
 
+### 5.2 Drain
+
+`tg_sync::drain::drain_once` walks the outbox in execution order and hands each
+due entry to an `OpSink`, which is where the transport lives:
+
+- a confirmed entry is dropped (`outbox_done`);
+- a failure is recorded (`outbox_mark_failed`) with the reason in `last_error`
+  and a new `not_before`; the row stays queued;
+- `DrainOptions::max_steps` bounds one pass, so a caller can yield;
+- `tg_sync::drain::next_due` returns the earliest future deadline so a worker
+  can sleep instead of polling.
+
+The sink sees the whole `OutboxEntry`, including the payload (an upload's local
+file), so it never has to re-read the queue.
+
 ## 6. Offline behaviour
 
 - While offline the planner still runs and fills the outbox; nothing is sent.

@@ -8,6 +8,7 @@
 
 use std::collections::BTreeMap;
 
+pub mod drain;
 pub mod outbox;
 
 /// A path relative to the synced folder, `/`-separated.
