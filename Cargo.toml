@@ -9,6 +9,7 @@ members = [
     "crates/tg-pool",
     "crates/tg-sync",
     "crates/tg-stream",
+    "crates/tg-telegram",
     "crates/tg-transfer",
     "crates/uniffi-bindgen",
 ]
