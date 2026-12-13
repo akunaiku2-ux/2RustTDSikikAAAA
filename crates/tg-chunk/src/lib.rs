@@ -599,7 +599,8 @@ mod tests {
         assert_eq!(total, size);
         assert_eq!(chunks[0].start, 0);
         assert_eq!(chunks.last().unwrap().end, size);
-        assert_eq!(chunks.len() as u64, 1 + 2 + 1);
+        let expected = ByteSize::MAX_PART.div_ceil(MTPROTO_CHUNK_SIZE) + 2;
+        assert_eq!(chunks.len() as u64, expected);
     }
 
     #[test]
@@ -647,7 +648,8 @@ mod tests {
         let parsed = Manifest::from_json(&json).unwrap();
         assert_eq!(parsed, manifest);
         assert_eq!(parsed.part_size, ByteSize::MAX_PART);
-        assert_eq!(parsed.chunk_count(), 1 + 1 + 1);
+        let expected = ByteSize::MAX_PART.div_ceil(MTPROTO_CHUNK_SIZE) + 1;
+        assert_eq!(parsed.chunk_count(), expected);
     }
 
     #[test]
