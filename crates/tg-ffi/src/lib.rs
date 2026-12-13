@@ -101,4 +101,41 @@ fn planned_part_size(file_size: i64) -> i64 {
     plan_part_size(file_size.max(0) as u64) as i64
 }
 
+/// One planned part of a file, as shown in the transfer screen.
+#[derive(uniffi::Record)]
+pub struct PartDto {
+    /// Zero-based part index.
+    pub index: i32,
+    /// First byte offset, inclusive.
+    pub start: i64,
+    /// Last byte offset, exclusive.
+    pub end: i64,
+}
+
+/// Plans the parts a file of `file_size` bytes will be stored as.
+///
+/// A zero-byte file yields one empty part.
+#[export]
+fn part_plan(file_size: i64) -> Vec<PartDto> {
+    tg_chunk::plan_parts(file_size.max(0) as u64)
+        .iter()
+        .map(|part| PartDto {
+            index: part.index as i32,
+            start: part.start as i64,
+            end: part.end as i64,
+        })
+        .collect()
+}
+
+/// Number of MTProto upload chunks a part of `part_size` bytes needs.
+#[export]
+fn chunk_count_for(part_size: i64) -> i64 {
+    let size = part_size.max(0) as u64;
+    if size == 0 {
+        1
+    } else {
+        size.div_ceil(tg_chunk::MTPROTO_CHUNK_SIZE) as i64
+    }
+}
+
 uniffi::setup_scaffolding!();
