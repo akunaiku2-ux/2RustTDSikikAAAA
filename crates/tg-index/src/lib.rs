@@ -1,0 +1,995 @@
+//! Local index facade and channel reconciler (F3).
+//!
+//! `tg-store` owns the SQLite schema. This crate owns the *decisions*: given a
+//! snapshot of the index and a scan of the Telegram channel, it reports which
+//! parts agree, which are missing, which are orphans, and which rows are
+//! internally inconsistent.
+//!
+//! It performs no I/O of its own — the caller supplies the rows — so the rules
+//! are unit-testable without a database, a network or a real account. The thin
+//! [`IndexSource`] / [`StoreSource`] / [`Index`] facade is the only place that
+//! touches a live [`Store`], and it only reads.
+//!
+//! ## What the reconciler can and cannot see
+//!
+//! File names and paths are stored as encrypted blobs
+//! (`docs/ENCRYPTION_SPEC.md` §6), so the reconciler never compares plaintext
+//! paths. The join key between the index and a channel scan is therefore the
+//! Telegram **message id**: a channel part is matched to an index part when the
+//! index recorded that message id. A channel part whose message id no index row
+//! references is an [`Action::Orphan`].
+//!
+//! The reconciler cannot tell that a message id recorded in the index was later
+//! reassigned to a different file after a delete; it only sees the id. Proving
+//! ownership needs the plaintext caption, which only the caller holds.
+
+#![forbid(unsafe_code)]
+
+use std::collections::BTreeMap;
+
+use tg_chunk::{plan_parts, SHA256_HEX_LEN};
+use tg_store::{FileRow, PartRow, Store, StoreError};
+
+/// A part as observed in a Telegram channel scan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChannelPart {
+    /// Telegram message id.
+    pub message_id: i64,
+    /// Plaintext path taken from the message caption.
+    pub path: String,
+    /// Zero-based part index.
+    pub part_index: i64,
+    /// Part size in bytes.
+    pub size: i64,
+    /// SHA-256 hex of the plaintext part.
+    pub sha256: String,
+}
+
+/// The result of a channel scan, in any order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ChannelView {
+    /// Parts seen in the channel.
+    pub parts: Vec<ChannelPart>,
+}
+
+impl ChannelView {
+    /// An empty scan.
+    pub const fn new() -> Self {
+        Self { parts: Vec::new() }
+    }
+
+    /// Number of parts seen.
+    pub fn len(&self) -> usize {
+        self.parts.len()
+    }
+
+    /// Whether nothing was seen.
+    pub fn is_empty(&self) -> bool {
+        self.parts.is_empty()
+    }
+}
+
+/// An in-memory view of the index, in any order.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Snapshot {
+    /// File rows.
+    pub files: Vec<FileRow>,
+    /// Part rows.
+    pub parts: Vec<PartRow>,
+}
+
+impl Snapshot {
+    /// An empty snapshot.
+    pub const fn new() -> Self {
+        Self {
+            files: Vec::new(),
+            parts: Vec::new(),
+        }
+    }
+
+    /// Groups part rows by owning file id.
+    fn parts_by_file(&self) -> BTreeMap<i64, Vec<&PartRow>> {
+        let mut map: BTreeMap<i64, Vec<&PartRow>> = BTreeMap::new();
+        for part in &self.parts {
+            map.entry(part.file_id).or_default().push(part);
+        }
+        for rows in map.values_mut() {
+            rows.sort_by_key(|part| part.part_index);
+        }
+        map
+    }
+}
+
+/// Why a channel part disagrees with its index row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MismatchReason {
+    /// The sizes differ.
+    Size {
+        /// Size recorded in the index.
+        index: i64,
+        /// Size seen in the channel.
+        channel: i64,
+    },
+    /// The digests differ.
+    Digest {
+        /// Digest recorded in the index.
+        index: String,
+        /// Digest seen in the channel.
+        channel: String,
+    },
+    /// Both the size and the digest differ.
+    SizeAndDigest {
+        /// Size recorded in the index.
+        index_size: i64,
+        /// Size seen in the channel.
+        channel_size: i64,
+    },
+}
+
+/// One decision about one row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
+    /// The index and the channel agree.
+    Confirmed {
+        /// File id.
+        file_id: i64,
+        /// Part index.
+        part_index: i64,
+        /// Telegram message id.
+        message_id: i64,
+    },
+    /// The index part has no message id yet: the upload never completed.
+    Unconfirmed {
+        /// File id.
+        file_id: i64,
+        /// Part index.
+        part_index: i64,
+    },
+    /// The index points at a message that is absent from the scan.
+    Missing {
+        /// File id.
+        file_id: i64,
+        /// Part index.
+        part_index: i64,
+        /// Message id the index recorded.
+        message_id: i64,
+    },
+    /// The channel part's size or digest differs from the index.
+    Mismatch {
+        /// File id.
+        file_id: i64,
+        /// Part index.
+        part_index: i64,
+        /// Telegram message id.
+        message_id: i64,
+        /// What differs.
+        reason: MismatchReason,
+    },
+    /// A channel part no index row references.
+    Orphan {
+        /// Telegram message id.
+        message_id: i64,
+        /// Plaintext path from the caption.
+        path: String,
+        /// Part index.
+        part_index: i64,
+    },
+    /// The file's declared part count disagrees with the rows present.
+    Inconsistent {
+        /// File id.
+        file_id: i64,
+        /// Declared part count.
+        declared: i64,
+        /// Rows present.
+        actual: i64,
+    },
+    /// A file with no part rows at all.
+    Empty {
+        /// File id.
+        file_id: i64,
+    },
+    /// Stored part sizes do not add up to the file size.
+    SizeMismatch {
+        /// File id.
+        file_id: i64,
+        /// Declared file size.
+        file_size: i64,
+        /// Sum of the stored part sizes.
+        parts_size: i64,
+    },
+    /// The declared part count disagrees with the plan for the file size.
+    WrongPartCount {
+        /// File id.
+        file_id: i64,
+        /// Declared part count.
+        declared: i64,
+        /// Parts the planner produces for this size.
+        planned: u32,
+    },
+    /// A negative size or count.
+    Negative {
+        /// File id.
+        file_id: i64,
+        /// Field name, for example `size`.
+        field: &'static str,
+        /// The offending value.
+        value: i64,
+    },
+    /// A digest that is not 64 hex characters.
+    BadDigest {
+        /// File id.
+        file_id: i64,
+        /// The offending value.
+        value: String,
+    },
+}
+
+impl Action {
+    /// The file id this action concerns, when it concerns one.
+    pub const fn file_id(&self) -> Option<i64> {
+        match self {
+            Self::Confirmed { file_id, .. }
+            | Self::Unconfirmed { file_id, .. }
+            | Self::Missing { file_id, .. }
+            | Self::Mismatch { file_id, .. }
+            | Self::Inconsistent { file_id, .. }
+            | Self::Empty { file_id }
+            | Self::SizeMismatch { file_id, .. }
+            | Self::WrongPartCount { file_id, .. }
+            | Self::Negative { file_id, .. }
+            | Self::BadDigest { file_id, .. } => Some(*file_id),
+            Self::Orphan { .. } => None,
+        }
+    }
+
+    /// Whether this action is a problem rather than an agreement.
+    pub const fn is_problem(&self) -> bool {
+        !matches!(self, Self::Confirmed { .. })
+    }
+}
+
+/// The outcome of a reconciliation.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Report {
+    /// Decisions, in a deterministic order.
+    pub actions: Vec<Action>,
+}
+
+impl Report {
+    /// An empty report.
+    pub const fn new() -> Self {
+        Self { actions: Vec::new() }
+    }
+
+    /// Number of parts the index and the channel agree on.
+    pub fn confirmed(&self) -> usize {
+        self.actions
+            .iter()
+            .filter(|action| matches!(action, Action::Confirmed { .. }))
+            .count()
+    }
+
+    /// Every action that is not an agreement.
+    pub fn problems(&self) -> Vec<&Action> {
+        self.actions.iter().filter(|action| action.is_problem()).collect()
+    }
+
+    /// Whether the index and the channel agree everywhere.
+    pub fn is_clean(&self) -> bool {
+        self.actions.iter().all(|action| !action.is_problem())
+    }
+}
+
+/// A structural problem in a channel scan.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ScanIssue {
+    /// Two messages claim the same part index.
+    DuplicatePart {
+        /// Plaintext path.
+        path: String,
+        /// Part index both messages claim.
+        part_index: i64,
+        /// The later message id.
+        message_id: i64,
+    },
+    /// A part index is absent between zero and the highest one seen.
+    MissingPart {
+        /// Plaintext path.
+        path: String,
+        /// The absent part index.
+        part_index: i64,
+    },
+    /// A file's parts do not start at index zero.
+    NotZeroBased {
+        /// Plaintext path.
+        path: String,
+        /// Lowest part index seen.
+        first: i64,
+    },
+}
+
+/// Checks that every path in a scan is a complete, gap-free, zero-based run.
+///
+/// This is the scan-side companion to [`reconcile`]: it needs no index rows, so
+/// it can validate a fresh channel listing before anything is written.
+pub fn scan_issues(view: &ChannelView) -> Vec<ScanIssue> {
+    let mut by_path: BTreeMap<&str, BTreeMap<i64, i64>> = BTreeMap::new();
+    for part in &view.parts {
+        by_path
+            .entry(part.path.as_str())
+            .or_default()
+            .insert(part.part_index, part.message_id);
+    }
+
+    let mut issues = Vec::new();
+    for (path, indices) in &by_path {
+        let path = (*path).to_owned();
+        let mut seen: Vec<i64> = indices.keys().copied().collect();
+        seen.sort_unstable();
+        if seen.first().is_some_and(|first| *first != 0) {
+            issues.push(ScanIssue::NotZeroBased {
+                path: path.clone(),
+                first: seen[0],
+            });
+        }
+        let highest = seen.last().copied().unwrap_or(0);
+        for index in 0..=highest {
+            if !indices.contains_key(&index) {
+                issues.push(ScanIssue::MissingPart {
+                    path: path.clone(),
+                    part_index: index,
+                });
+            }
+        }
+    }
+
+    let mut counts: BTreeMap<(&str, i64), i64> = BTreeMap::new();
+    for part in &view.parts {
+        *counts
+            .entry((part.path.as_str(), part.part_index))
+            .or_default() += 1;
+    }
+    for (part, &count) in &counts {
+        if count > 1 {
+            issues.push(ScanIssue::DuplicatePart {
+                path: part.0.to_owned(),
+                part_index: part.1,
+                message_id: by_path[part.0][&part.1],
+            });
+        }
+    }
+
+    issues
+}
+
+fn is_hex_digest(value: &str) -> bool {
+    value.len() == SHA256_HEX_LEN && value.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// Reconciles an index snapshot against a channel scan.
+///
+/// The returned [`Report`] is deterministic: files are visited in id order, a
+/// file's parts in index order, and orphan channel parts in message-id order.
+pub fn reconcile(snapshot: &Snapshot, channel: &ChannelView) -> Report {
+    let parts_by_file = snapshot.parts_by_file();
+    let mut channel_by_message: BTreeMap<i64, &ChannelPart> = BTreeMap::new();
+    for part in &channel.parts {
+        channel_by_message.insert(part.message_id, part);
+    }
+
+    let mut actions: Vec<Action> = Vec::new();
+    let mut files: Vec<&FileRow> = snapshot.files.iter().collect();
+    files.sort_by_key(|file| file.id);
+
+    for file in files {
+        let rows = parts_by_file.get(&file.id);
+        let actual = rows.map_or(0, Vec::len);
+
+        if file.size < 0 {
+            actions.push(Action::Negative {
+                file_id: file.id,
+                field: "size",
+                value: file.size,
+            });
+        }
+        if file.part_count < 0 {
+            actions.push(Action::Negative {
+                file_id: file.id,
+                field: "part_count",
+                value: file.part_count,
+            });
+        }
+        if !is_hex_digest(&file.sha256) {
+            actions.push(Action::BadDigest {
+                file_id: file.id,
+                value: file.sha256.clone(),
+            });
+        }
+        if file.part_count != actual {
+            actions.push(Action::Inconsistent {
+                file_id: file.id,
+                declared: file.part_count,
+                actual,
+            });
+        }
+        if rows.is_none_or(|rows| rows.is_empty()) {
+            actions.push(Action::Empty { file_id: file.id });
+        }
+        if let Ok(planned) = plan_parts(file.size.max(0) as u64) {
+            if planned.len() as i64 != file.part_count {
+                actions.push(Action::WrongPartCount {
+                    file_id: file.id,
+                    declared: file.part_count,
+                    planned: planned.len() as u32,
+                });
+            }
+        }
+
+        let mut parts_size: i64 = 0;
+        if let Some(rows) = rows {
+            for row in rows {
+                if row.size < 0 {
+                    actions.push(Action::Negative {
+                        file_id: file.id,
+                        field: "part size",
+                        value: row.size,
+                    });
+                    continue;
+                }
+                parts_size = parts_size.saturating_add(row.size);
+                match row.message_id {
+                    None => actions.push(Action::Unconfirmed {
+                        file_id: file.id,
+                        part_index: row.part_index,
+                    }),
+                    Some(message_id) => match channel_by_message.get(&message_id) {
+                        None => actions.push(Action::Missing {
+                            file_id: file.id,
+                            part_index: row.part_index,
+                            message_id,
+                        }),
+                        Some(seen) => {
+                            let size_differs = seen.size != row.size;
+                            let digest_differs = !seen.sha256.eq_ignore_ascii_case(&row.sha256);
+                            let reason = match (size_differs, digest_differs) {
+                                (true, true) => Some(MismatchReason::SizeAndDigest {
+                                    index_size: row.size,
+                                    channel_size: seen.size,
+                                }),
+                                (true, false) => Some(MismatchReason::Size {
+                                    index: row.size,
+                                    channel: seen.size,
+                                }),
+                                (false, true) => Some(MismatchReason::Digest {
+                                    index: row.sha256.clone(),
+                                    channel: seen.sha256.clone(),
+                                }),
+                                (false, false) => None,
+                            };
+                            match reason {
+                                None => actions.push(Action::Confirmed {
+                                    file_id: file.id,
+                                    part_index: row.part_index,
+                                    message_id,
+                                }),
+                                Some(reason) => actions.push(Action::Mismatch {
+                                    file_id: file.id,
+                                    part_index: row.part_index,
+                                    message_id,
+                                    reason,
+                                }),
+                            }
+                        }
+                    },
+                }
+            }
+        }
+        if parts_size != file.size {
+            actions.push(Action::SizeMismatch {
+                file_id: file.id,
+                file_size: file.size,
+                parts_size,
+            });
+        }
+    }
+
+    let referenced: std::collections::BTreeSet<i64> = snapshot
+        .parts
+        .iter()
+        .filter_map(|part| part.message_id)
+        .collect();
+    for part in &channel.parts {
+        if !referenced.contains(&part.message_id) {
+            actions.push(Action::Orphan {
+                message_id: part.message_id,
+                path: part.path.clone(),
+                part_index: part.part_index,
+            });
+        }
+    }
+
+    Report { actions }
+}
+
+/// Read access to the index, so the reconciler can run against a live store
+/// without owning a connection.
+pub trait IndexSource {
+    /// Builds a snapshot of the index.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the underlying store cannot be read.
+    fn snapshot(&self) -> Result<Snapshot, StoreError>;
+}
+
+/// Adapts a [`Store`] to [`IndexSource`].
+pub struct StoreSource<'a>(pub &'a Store);
+
+impl IndexSource for StoreSource<'_> {
+    fn snapshot(&self) -> Result<Snapshot, StoreError> {
+        let files = self.0.list_files(i64::MAX, 0)?;
+        let mut parts = Vec::new();
+        for file in &files {
+            parts.extend(self.0.parts_of(file.id)?);
+        }
+        Ok(Snapshot { files, parts })
+    }
+}
+
+/// Facade over an [`IndexSource`]: snapshot, then reconcile.
+#[derive(Debug, Clone, Copy)]
+pub struct Index<S> {
+    source: S,
+}
+
+impl<S: IndexSource> Index<S> {
+    /// Wraps a source.
+    pub const fn new(source: S) -> Self {
+        Self { source }
+    }
+
+    /// Reads the current snapshot.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the source cannot be read.
+    pub fn snapshot(&self) -> Result<Snapshot, StoreError> {
+        self.source.snapshot()
+    }
+
+    /// Reconciles the current snapshot against a channel scan.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the source cannot be read.
+    pub fn reconcile(&self, channel: &ChannelView) -> Result<Report, StoreError> {
+        Ok(reconcile(&self.source.snapshot()?, channel))
+    }
+
+    /// Checks the index against an empty channel, which surfaces every row that
+    /// has no confirmed Telegram message behind it.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError`] when the source cannot be read.
+    pub fn verify(&self) -> Result<Report, StoreError> {
+        self.reconcile(&ChannelView::new())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tg_store::{NewFile, SyncState};
+
+    fn file(id: i64, size: i64, part_count: i64) -> FileRow {
+        FileRow {
+            id,
+            name_blob: vec![0u8; 32],
+            path_blob: vec![0u8; 32],
+            size,
+            mtime: 1_700_000_000,
+            sha256: "a".repeat(SHA256_HEX_LEN),
+            part_count,
+            wrapped_key: vec![0u8; 48],
+            sync_state: SyncState::Synced,
+            created_at: 1_700_000_000,
+            updated_at: 1_700_000_000,
+        }
+    }
+
+    fn part(file_id: i64, part_index: i64, size: i64, message_id: Option<i64>) -> PartRow {
+        PartRow {
+            file_id,
+            part_index,
+            size,
+            sha256: "b".repeat(SHA256_HEX_LEN),
+            message_id,
+        }
+    }
+
+    fn seen(message_id: i64, path: &str, part_index: i64, size: i64) -> ChannelPart {
+        ChannelPart {
+            message_id,
+            path: path.to_owned(),
+            part_index,
+            size,
+            sha256: "b".repeat(SHA256_HEX_LEN),
+        }
+    }
+
+    fn empty_view() -> ChannelView {
+        ChannelView::new()
+    }
+
+    #[test]
+    fn empty_snapshot_is_clean() {
+        let report = reconcile(&Snapshot::new(), &empty_view());
+        assert!(report.is_clean());
+        assert_eq!(report.confirmed(), 0);
+        assert!(report.problems().is_empty());
+    }
+
+    #[test]
+    fn confirmed_part_is_not_a_problem() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 1_000)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(report.is_clean());
+        assert_eq!(report.confirmed(), 1);
+        assert_eq!(
+            report.actions,
+            vec![Action::Confirmed {
+                file_id: 1,
+                part_index: 0,
+                message_id: 7
+            }]
+        );
+    }
+
+    #[test]
+    fn unconfirmed_part_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, None)],
+        };
+        let report = reconcile(&snapshot, &empty_view());
+        assert!(!report.is_clean());
+        assert_eq!(
+            report.problems(),
+            vec![&Action::Unconfirmed {
+                file_id: 1,
+                part_index: 0
+            }]
+        );
+    }
+
+    #[test]
+    fn missing_message_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(9))],
+        };
+        let report = reconcile(&snapshot, &empty_view());
+        assert_eq!(
+            report.problems(),
+            vec![&Action::Missing {
+                file_id: 1,
+                part_index: 0,
+                message_id: 9
+            }]
+        );
+    }
+
+    #[test]
+    fn size_mismatch_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 900)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert_eq!(
+            report.problems(),
+            vec![&Action::Mismatch {
+                file_id: 1,
+                part_index: 0,
+                message_id: 7,
+                reason: MismatchReason::Size {
+                    index: 1_000,
+                    channel: 900
+                }
+            }]
+        );
+    }
+
+    #[test]
+    fn digest_mismatch_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![ChannelPart {
+                sha256: "c".repeat(SHA256_HEX_LEN),
+                ..seen(7, "a/b.bin", 0, 1_000)
+            }],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(matches!(
+            report.problems()[0],
+            Action::Mismatch {
+                reason: MismatchReason::Digest { .. },
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn size_and_digest_mismatch_is_reported_together() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![ChannelPart {
+                size: 900,
+                sha256: "c".repeat(SHA256_HEX_LEN),
+                ..seen(7, "a/b.bin", 0, 1_000)
+            }],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(matches!(
+            report.problems()[0],
+            Action::Mismatch {
+                reason: MismatchReason::SizeAndDigest { .. },
+                ..
+            }
+        ));
+    }
+
+    #[test]
+    fn orphan_channel_part_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 1_000), seen(8, "a/other.bin", 0, 10)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert_eq!(report.confirmed(), 1);
+        assert_eq!(
+            report.problems(),
+            vec![&Action::Orphan {
+                message_id: 8,
+                path: "a/other.bin".to_owned(),
+                part_index: 0
+            }]
+        );
+    }
+
+    #[test]
+    fn declared_count_disagreeing_with_rows_is_inconsistent() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 2)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 1_000)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(report
+            .problems()
+            .iter()
+            .any(|action| matches!(action, Action::Inconsistent { declared: 2, actual: 1, .. })));
+    }
+
+    #[test]
+    fn file_without_parts_is_empty() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 0)],
+            parts: vec![],
+        };
+        let report = reconcile(&snapshot, &empty_view());
+        assert!(report
+            .problems()
+            .iter()
+            .any(|action| matches!(action, Action::Empty { file_id: 1 })));
+    }
+
+    #[test]
+    fn wrong_part_count_for_size_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 3)],
+            parts: vec![
+                part(1, 0, 400, Some(1)),
+                part(1, 1, 400, Some(2)),
+                part(1, 2, 200, Some(3)),
+            ],
+        };
+        let channel = ChannelView {
+            parts: vec![
+                seen(1, "a/b.bin", 0, 400),
+                seen(2, "a/b.bin", 1, 400),
+                seen(3, "a/b.bin", 2, 200),
+            ],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(report.problems().iter().any(|action| matches!(
+            action,
+            Action::WrongPartCount {
+                file_id: 1,
+                declared: 3,
+                planned: 1
+            }
+        )));
+    }
+
+    #[test]
+    fn part_sizes_not_adding_up_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 900, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 900)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert!(report
+            .problems()
+            .iter()
+            .any(|action| matches!(action, Action::SizeMismatch { file_size: 1_000, parts_size: 900, .. })));
+    }
+
+    #[test]
+    fn negative_size_is_reported() {
+        let snapshot = Snapshot {
+            files: vec![file(1, -1, 1)],
+            parts: vec![part(1, 0, -1, None)],
+        };
+        let report = reconcile(&snapshot, &empty_view());
+        assert_eq!(
+            report
+                .problems()
+                .iter()
+                .filter(|action| matches!(action, Action::Negative { .. }))
+                .count(),
+            2
+        );
+    }
+
+    #[test]
+    fn bad_digest_is_reported() {
+        let mut broken = file(1, 1_000, 1);
+        broken.sha256 = "not-a-digest".to_owned();
+        let snapshot = Snapshot {
+            files: vec![broken],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 1_000)],
+        };
+        let report = reconcile(&snapshot, &channel);
+        assert_eq!(
+            report.problems(),
+            vec![&Action::BadDigest {
+                file_id: 1,
+                value: "not-a-digest".to_owned()
+            }]
+        );
+    }
+
+    #[test]
+    fn actions_are_deterministic_across_input_order() {
+        let snapshot = Snapshot {
+            files: vec![file(2, 10, 1), file(1, 20, 1)],
+            parts: vec![part(2, 0, 10, Some(20)), part(1, 0, 20, Some(10))],
+        };
+        let mut channel = ChannelView {
+            parts: vec![seen(10, "b", 0, 20), seen(20, "a", 0, 10)],
+        };
+        let first = reconcile(&snapshot, &channel);
+        channel.parts.reverse();
+        let second = reconcile(&snapshot, &channel);
+        assert_eq!(first, second);
+        assert_eq!(first.actions[0].file_id(), Some(1));
+    }
+
+    #[test]
+    fn scan_issues_detect_gaps_and_duplicates() {
+        let view = ChannelView {
+            parts: vec![
+                seen(1, "a", 0, 10),
+                seen(2, "a", 2, 10),
+                seen(3, "b", 1, 10),
+                seen(4, "b", 1, 10),
+            ],
+        };
+        let issues = scan_issues(&view);
+        assert!(issues.iter().any(|issue| matches!(
+            issue,
+            ScanIssue::MissingPart { path, part_index: 1 } if path == "a"
+        )));
+        assert!(issues.iter().any(|issue| matches!(
+            issue,
+            ScanIssue::NotZeroBased { path, first: 1 } if path == "b"
+        )));
+        assert!(issues.iter().any(|issue| matches!(
+            issue,
+            ScanIssue::DuplicatePart { path, part_index: 1, message_id: 4 } if path == "b"
+        )));
+    }
+
+    #[test]
+    fn scan_issues_accepts_a_complete_run() {
+        let view = ChannelView {
+            parts: vec![seen(1, "a", 0, 10), seen(2, "a", 1, 10)],
+        };
+        assert!(scan_issues(&view).is_empty());
+    }
+
+    #[test]
+    fn store_source_reads_a_live_index() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .insert_file(&NewFile {
+                name_blob: vec![1],
+                path_blob: vec![2],
+                size: 10,
+                mtime: 5,
+                sha256: "a".repeat(SHA256_HEX_LEN),
+                part_count: 1,
+                wrapped_key: vec![3],
+            })
+            .unwrap();
+        let id = store.list_files(1, 0).unwrap()[0].id;
+        store
+            .replace_parts(&[part(id, 0, 10, Some(7))])
+            .unwrap();
+
+        let index = Index::new(StoreSource(&store));
+        let snapshot = index.snapshot().unwrap();
+        assert_eq!(snapshot.files.len(), 1);
+        assert_eq!(snapshot.parts.len(), 1);
+
+        let report = index
+            .reconcile(&ChannelView {
+                parts: vec![seen(7, "a", 0, 10)],
+            })
+            .unwrap();
+        assert!(report.is_clean());
+    }
+
+    #[test]
+    fn verify_flags_every_unconfirmed_row() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .insert_file(&NewFile {
+                name_blob: vec![1],
+                path_blob: vec![2],
+                size: 10,
+                mtime: 5,
+                sha256: "a".repeat(SHA256_HEX_LEN),
+                part_count: 1,
+                wrapped_key: vec![3],
+            })
+            .unwrap();
+        let id = store.list_files(1, 0).unwrap()[0].id;
+        store
+            .replace_parts(&[part(id, 0, 10, None)])
+            .unwrap();
+
+        let index = Index::new(StoreSource(&store));
+        let report = index.verify().unwrap();
+        assert_eq!(report.confirmed(), 0);
+        assert_eq!(report.problems().len(), 1);
+    }
+}

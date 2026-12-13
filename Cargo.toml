@@ -6,6 +6,7 @@ members = [
     "crates/tg-chunk",
     "crates/tg-crypto",
     "crates/tg-ffi",
+    "crates/tg-index",
     "crates/tg-pool",
     "crates/tg-sync",
     "crates/tg-stream",

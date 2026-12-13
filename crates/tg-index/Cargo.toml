@@ -1,0 +1,17 @@
+[package]
+name = "tg-index"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Local index facade and Telegram channel reconciler"
+
+[lints]
+workspace = true
+
+[dependencies]
+tg-chunk = { path = "../tg-chunk", version = "0.1.0" }
+tg-store = { path = "../tg-store", version = "0.1.0" }
+
+[dev-dependencies]
