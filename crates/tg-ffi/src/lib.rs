@@ -9,6 +9,9 @@
 
 #![deny(unsafe_code)]
 
+use tg_core_keys::{
+    ARGON2_M_COST, ARGON2_P_COST, ARGON2_T_COST, KEY_LEN, SALT_LEN, part_size_for as plan_part_size,
+};
 use tg_core_types::ByteSize;
 use uniffi::export;
 
@@ -49,6 +52,53 @@ fn add(a: i64, b: i64) -> i64 {
 fn part_size_for(file_size: i64) -> i64 {
     let size = file_size.max(0) as u64;
     ByteSize::MAX_PART.min(size) as i64
+}
+
+/// Facts the vault and key-restore screens need, so the UI never hard-codes
+/// parameters that also exist in the core.
+#[derive(uniffi::Record)]
+pub struct KeyParams {
+    /// Key length in bytes.
+    pub key_len: i64,
+    /// Argon2id salt length in bytes.
+    pub salt_len: i64,
+    /// Argon2id memory cost in kibibytes.
+    pub argon2_m_cost: i64,
+    /// Argon2id iteration count.
+    pub argon2_t_cost: i64,
+    /// Argon2id parallelism.
+    pub argon2_p_cost: i64,
+}
+
+/// Returns the key-derivation parameters the core uses.
+#[export]
+fn key_params() -> KeyParams {
+    KeyParams {
+        key_len: KEY_LEN as i64,
+        salt_len: SALT_LEN as i64,
+        argon2_m_cost: ARGON2_M_COST as i64,
+        argon2_t_cost: ARGON2_T_COST as i64,
+        argon2_p_cost: ARGON2_P_COST as i64,
+    }
+}
+
+/// Derives the index key from a 32-byte master key.
+///
+/// Returns `None` if the master key is not 32 bytes. The UI never sees the
+/// master key in normal operation; this exists so the vault setup path can be
+/// exercised end to end.
+#[export]
+fn derive_index_key(master_key: Vec<u8>) -> Option<Vec<u8>> {
+    tg_core_keys::index_key(&master_key)
+        .ok()
+        .map(|key| key.as_slice().to_vec())
+}
+
+/// Part size the planner would choose, taken from the key-hierarchy crate so
+/// the UI and the planner share one source of truth.
+#[export]
+fn planned_part_size(file_size: i64) -> i64 {
+    plan_part_size(file_size.max(0) as u64) as i64
 }
 
 uniffi::setup_scaffolding!();

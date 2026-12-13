@@ -14,5 +14,6 @@ name = "tg_ffi"
 crate-type = ["cdylib", "lib"]
 
 [dependencies]
+tg-core-keys.workspace = true
 tg-core-types.workspace = true
 uniffi.workspace = true
