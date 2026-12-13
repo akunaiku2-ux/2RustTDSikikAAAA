@@ -504,6 +504,29 @@ impl Report {
     pub fn is_clean(&self) -> bool {
         self.actions.iter().all(|action| !action.is_problem())
     }
+
+    /// The parts that still have to be uploaded, in report order.
+    ///
+    /// An [`Action::Unconfirmed`] part is one the index knows but no confirmed
+    /// message backs; an [`Action::Missing`] part under a complete scan is one
+    /// whose message id was just cleared. Both need an upload.
+    pub fn pending_uploads(&self) -> Vec<(i64, i64)> {
+        self.actions
+            .iter()
+            .filter_map(|action| match action {
+                Action::Unconfirmed {
+                    file_id,
+                    part_index,
+                }
+                | Action::Missing {
+                    file_id,
+                    part_index,
+                    ..
+                } => Some((*file_id, *part_index)),
+                _ => None,
+            })
+            .collect()
+    }
 }
 
 /// A structural problem in a channel scan.
@@ -994,6 +1017,32 @@ mod tests {
                 message_id: 9
             }]
         );
+    }
+
+    #[test]
+    fn pending_uploads_lists_unconfirmed_and_missing() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1), file(2, 2_000, 1)],
+            parts: vec![
+                part(1, 0, 1_000, None),
+                part(2, 0, 2_000, Some(9)),
+                part(2, 1, 500, Some(10)),
+            ],
+        };
+        let report = reconcile(&snapshot, &empty_view());
+        assert_eq!(report.pending_uploads(), vec![(1, 0), (2, 0)]);
+    }
+
+    #[test]
+    fn pending_uploads_is_empty_when_confirmed() {
+        let snapshot = Snapshot {
+            files: vec![file(1, 1_000, 1)],
+            parts: vec![part(1, 0, 1_000, Some(7))],
+        };
+        let channel = ChannelView {
+            parts: vec![seen(7, "a/b.bin", 0, 1_000)],
+        };
+        assert!(reconcile(&snapshot, &channel).pending_uploads().is_empty());
     }
 
     #[test]
