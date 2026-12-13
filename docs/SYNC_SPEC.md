@@ -130,6 +130,16 @@ A reconciliation report turns into at most two store writes, and never a delete:
 
 Implemented by `tg_index::repair` with `ScanScope`.
 
+### 5.3 Upload preparation
+
+`tg_sync::upload::prepare_part` turns one plaintext part into the two things a
+send needs: an envelope file on disk and the caption. It reads in
+`MTPROTO_CHUNK_SIZE` windows and hashes as it goes, so the resident plaintext is
+bounded by the envelope chunk size; the caption carries the plaintext part size
+and SHA-256, which is what the index stores and what a later scan compares
+against. A source that ends before the declared part length is an error, and the
+partial envelope is removed.
+
 ### 5.2 Drain
 
 `tg_sync::drain::drain_once` walks the outbox in execution order and hands each

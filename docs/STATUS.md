@@ -214,8 +214,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49155597455
-- Run ID: `49155597455`, commit `8cbcf7713492da403f547bc52d53c75a029a02e6`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49158469151
+- Run ID: `49158469151`, commit `c0ff26b096d1ca5d4e24da300629c1b005452863`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -275,7 +275,12 @@ All four F2 spikes are now implemented and green. F2 is complete.
   at a time and writes the envelope incrementally. The declared length is
   checked on write and on finish. This is what keeps the upload path's resident
   plaintext bounded by the chunk size (F6 RAM budget).
-- Rust tests total **289** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 23,
+- `tg-sync` grew the upload preparation step: `prepare_part` reads the
+  plaintext in 512 KiB windows, hashes it and streams it into an envelope, then
+  builds the caption from the plaintext size and digest. The transport is not
+  involved, so a sink prepares first and sends second. A failed prepare removes
+  the partial envelope.
+- Rust tests total **294** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 28,
   `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16) plus one
   `Sealer` doctest; Kotlin JVM tests 22. APK 17,196,345 B, under the 25 MiB
   budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.

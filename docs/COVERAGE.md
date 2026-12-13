@@ -59,7 +59,12 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49155597455` (commit `8cbcf7713492da403f547bc52d53c75a029a02e6`),
+- Run `49158469151` (commit `c0ff26b096d1ca5d4e24da300629c1b005452863`),
+  conclusion `success` (all five jobs): **294 Rust tests** plus one `Sealer`
+  doctest and Kotlin `FormatTest` 5/5, `DriveUiStateTest` 5/5,
+  `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7. APK 17,196,345 B, budget
+  26,214,400 B. Log: `reports/49158469151.md`.
+- Earlier green run `49155597455` (commit `8cbcf7713492da403f547bc52d53c75a029a02e6`),
   conclusion `success` (all five jobs): **289 Rust tests** plus one `Sealer`
   doctest and Kotlin `FormatTest` 5/5, `DriveUiStateTest` 5/5,
   `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7. APK 17,196,345 B, budget
