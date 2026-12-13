@@ -186,6 +186,9 @@ async fn serve_file(
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
+    if !authorized(&state.token, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
     let manifest = match state.content.manifest(&id) {
         Ok(manifest) => manifest,
         Err(ServerError::UnknownFile(_)) => return StatusCode::NOT_FOUND.into_response(),
@@ -219,6 +222,9 @@ async fn serve_head(
     Path(id): Path<String>,
     headers: HeaderMap,
 ) -> Response {
+    if !authorized(&state.token, &headers) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
     let manifest = match state.content.manifest(&id) {
         Ok(manifest) => manifest,
         Err(ServerError::UnknownFile(_)) => return StatusCode::NOT_FOUND.into_response(),
