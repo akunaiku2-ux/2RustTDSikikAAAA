@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tgcloud.drive.R
 import app.tgcloud.drive.util.Format
+import app.tgcloud.drive.util.UploadNames
 import uniffi.tg_ffi.appInfo
 import java.io.File
 
@@ -63,7 +64,7 @@ fun DriveScreen(
         ActivityResultContracts.OpenDocument(),
     ) { uri ->
         if (uri != null) {
-            val name = displayName(context, uri)
+            val name = UploadNames.safeName(displayName(context, uri))
             val cached = copyToCache(context, uri, name)
             if (cached != null) onUpload(name, cached)
         }
@@ -143,7 +144,7 @@ private fun displayName(context: Context, uri: Uri): String {
             if (!name.isNullOrBlank()) return name
         }
     }
-    return uri.lastPathSegment ?: "upload.bin"
+    return uri.lastPathSegment ?: UploadNames.FALLBACK
 }
 
 /** Copies a picked document into the cache so the uploader owns the bytes. */

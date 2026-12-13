@@ -56,7 +56,8 @@ Prior green run `49155597455`, commit
 | `StoredFileMapperTest` | 5 | ok |
 | `ProfilerTest` | 7 | ok |
 | `SyncSchedulerTest` | 7 | ok |
-| **total** | **29** | |
+| `UploadNamesTest` | 5 | ok |
+| **total** | **34** | |
 | `:app:lintDebug` | — | BUILD SUCCESSFUL |
 
 ## APK verification (run `49020301867`)
