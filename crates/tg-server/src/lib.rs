@@ -19,7 +19,7 @@
 
 use std::collections::HashMap;
 use std::net::SocketAddr;
-use std::path::Path;
+use std::path::Path as FsPath;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -122,7 +122,7 @@ impl FileContent {
     pub fn add(
         &mut self,
         id: &str,
-        path: &Path,
+        path: &FsPath,
         key: &tg_crypto::Key,
         name: &str,
         sha256: &str,
