@@ -138,7 +138,9 @@ impl Telegram {
         caption: &str,
     ) -> Result<i32, TransportError> {
         let uploaded = self.client.upload_file(path).await?;
-        let message = InputMessage::new().text(caption.to_owned()).document(uploaded);
+        let message = InputMessage::new()
+            .text(caption.to_owned())
+            .document(uploaded);
         let sent = self.client.send_message(peer, message).await?;
         Ok(sent.id())
     }
@@ -155,7 +157,11 @@ impl Telegram {
         caption: &str,
     ) -> Result<(), TransportError> {
         self.client
-            .edit_message(peer, message_id, InputMessage::new().text(caption.to_owned()))
+            .edit_message(
+                peer,
+                message_id,
+                InputMessage::new().text(caption.to_owned()),
+            )
             .await?;
         Ok(())
     }
