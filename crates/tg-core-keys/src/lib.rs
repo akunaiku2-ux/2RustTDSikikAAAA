@@ -353,7 +353,10 @@ mod tests {
         let file = random_file_key();
         let blob = wrap_key(&file, &content_key(&master()).unwrap()).unwrap();
         let other = content_key(&[0x33u8; KEY_LEN]).unwrap();
-        assert_eq!(unwrap_key(&blob, &other).err(), Some(KeyError::Authentication));
+        assert_eq!(
+            unwrap_key(&blob, &other).err(),
+            Some(KeyError::Authentication)
+        );
     }
 
     #[test]
@@ -363,7 +366,10 @@ mod tests {
         let mut blob = wrap_key(&file, &content).unwrap();
         let last = blob.len() - 1;
         blob[last] ^= 0x01;
-        assert_eq!(unwrap_key(&blob, &content).err(), Some(KeyError::Authentication));
+        assert_eq!(
+            unwrap_key(&blob, &content).err(),
+            Some(KeyError::Authentication)
+        );
     }
 
     #[test]
@@ -436,7 +442,10 @@ mod tests {
 
     #[test]
     fn backup_rejects_truncated_input() {
-        assert_eq!(open_backup(&[0u8; 4], b"p").err(), Some(KeyError::Truncated));
+        assert_eq!(
+            open_backup(&[0u8; 4], b"p").err(),
+            Some(KeyError::Truncated)
+        );
     }
 
     #[test]
