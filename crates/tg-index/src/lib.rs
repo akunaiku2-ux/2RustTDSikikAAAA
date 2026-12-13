@@ -139,7 +139,9 @@ impl std::fmt::Display for CaptionError {
             Self::MissingField { field } => write!(f, "caption is missing {field}"),
             Self::EmptyPath => write!(f, "caption path is empty"),
             Self::Negative { field, value } => write!(f, "caption {field} is negative: {value}"),
-            Self::NotANumber { field, value } => write!(f, "caption {field} is not a number: {value}"),
+            Self::NotANumber { field, value } => {
+                write!(f, "caption {field} is not a number: {value}")
+            }
             Self::BadDigest(value) => write!(f, "caption sha256 is not 64 hex characters: {value}"),
         }
     }
@@ -148,12 +150,10 @@ impl std::fmt::Display for CaptionError {
 impl std::error::Error for CaptionError {}
 
 fn parse_count(field: &'static str, value: &str) -> Result<i64, CaptionError> {
-    let parsed = value
-        .parse::<i64>()
-        .map_err(|_| CaptionError::NotANumber {
-            field,
-            value: value.to_owned(),
-        })?;
+    let parsed = value.parse::<i64>().map_err(|_| CaptionError::NotANumber {
+        field,
+        value: value.to_owned(),
+    })?;
     if parsed < 0 {
         return Err(CaptionError::Negative {
             field,
@@ -1294,7 +1294,10 @@ mod tests {
     fn negative_counts_are_rejected() {
         assert!(matches!(
             parse_caption(&format!("TGCLD1|a|-1|1|{}", digest(4))),
-            Err(CaptionError::Negative { field: "part index", .. })
+            Err(CaptionError::Negative {
+                field: "part index",
+                ..
+            })
         ));
         assert!(matches!(
             parse_caption(&format!("TGCLD1|a|0|-1|{}", digest(4))),
@@ -1320,7 +1323,10 @@ mod tests {
     fn a_non_numeric_count_is_rejected() {
         assert!(matches!(
             parse_caption(&format!("TGCLD1|a|x|1|{}", digest(5))),
-            Err(CaptionError::NotANumber { field: "part index", .. })
+            Err(CaptionError::NotANumber {
+                field: "part index",
+                ..
+            })
         ));
         assert!(matches!(
             parse_caption(&format!("TGCLD1|a|0|y|{}", digest(5))),
@@ -1358,10 +1364,7 @@ mod tests {
 
     #[test]
     fn a_malformed_caption_is_an_error_not_a_skip() {
-        let messages = vec![
-            message(21, "not ours"),
-            message(22, "TGCLD1|a|0|1|bad"),
-        ];
+        let messages = vec![message(21, "not ours"), message(22, "TGCLD1|a|0|1|bad")];
         assert!(matches!(
             scan_messages(&messages),
             Err(CaptionError::BadDigest(_))
