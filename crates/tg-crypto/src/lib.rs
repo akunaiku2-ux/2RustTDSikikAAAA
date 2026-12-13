@@ -100,7 +100,6 @@ pub enum CryptoError {
     /// A chunk index is beyond the declared length.
     ChunkOutOfRange,
     /// An I/O operation on the envelope file failed.
-    #[error("io error: {0}")]
     Io(String),
 }
 
