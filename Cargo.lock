@@ -980,6 +980,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "tg-index"
+version = "0.1.0"
+dependencies = [
+ "tg-chunk",
+ "tg-store",
+]
+
+[[package]]
 name = "tg-pool"
 version = "0.1.0"
 
