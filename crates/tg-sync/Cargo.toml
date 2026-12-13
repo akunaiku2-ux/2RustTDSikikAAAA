@@ -10,4 +10,8 @@ publish = false
 workspace = true
 
 [dependencies]
+tg-chunk = { path = "../tg-chunk", version = "0.1.0" }
+tg-crypto = { path = "../tg-crypto", version = "0.1.0" }
+tg-index = { path = "../tg-index", version = "0.1.0" }
 tg-store = { path = "../tg-store" }
+thiserror = "2.0.21"
