@@ -32,17 +32,17 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-index` | 41 | ok | 0.01 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-server` | 23 | ok | 0.54 s |
-| `tg-store` | 31 | ok | 0.02 s |
+| `tg-store` | 33 | ok | 0.02 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 17 | ok | 0.00 s |
 | `tg-telegram` | 16 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 11 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **273** | | |
+| **total** | **275** | | |
 
-Run `49134175439`, commit `d2f1421cd957baabbb9def2d316a384c0433f655`. Log:
-`reports/49134175439.md`.
+Run `49140902882`, commit `eb8d6e81294ba1755d38a2299ba070af48419850`. Log:
+`reports/49140902882.md`.
 
 Per-crate timings: `tg-chunk` 22, `tg-core-keys` 23 (10.85 s),
 `tg-core-types` 15, `tg-crypto` 27 (13.52 s), `tg-ffi` 11 (0.01 s),

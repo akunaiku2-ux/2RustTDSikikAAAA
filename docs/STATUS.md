@@ -214,8 +214,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49134175439
-- Run ID: `49134175439`, commit `d2f1421cd957baabbb9def2d316a384c0433f655`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49140902882
+- Run ID: `49140902882`, commit `eb8d6e81294ba1755d38a2299ba070af48419850`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -253,9 +253,12 @@ All four F2 spikes are now implemented and green. F2 is complete.
   a second native `sqlite3` that cargo rejects next to `rusqlite`'s bundled
   `libsqlite3-sys`. The workspace patches in `vendor/sqlite`, a documented
   stand-in whose operations all fail; the app uses the file session only.
-- Rust tests total **273** (`tg-store` 31, `tg-sync` 17, `tg-index` 41,
+- The outbox carries a payload (schema v2 → v3, altered in place on open):
+  a rename's old path or an upload's local file. `push_outbox` takes it and the
+  FFI exposes it, so a producer can now describe those two operations.
+- Rust tests total **275** (`tg-store` 33, `tg-sync` 17, `tg-index` 41,
   `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23, `tg-telegram` 16); Kotlin JVM
-  tests 22. APK 17,191,865 B, under the 25 MiB budget, arm64-v8a, signed v2,
+  tests 22. APK 17,196,217 B, under the 25 MiB budget, arm64-v8a, signed v2,
   lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
