@@ -586,10 +586,7 @@ mod tests {
     use super::*;
 
     fn digest(byte: u8) -> String {
-        std::iter::repeat(byte)
-            .take(64)
-            .map(|value| format!("{value:02x}"))
-            .collect()
+        (0..64).map(|_| format!("{byte:02x}")).collect()
     }
 
     fn new_file(size: i64, part_count: i64, mtime: i64) -> NewStoredFile {
