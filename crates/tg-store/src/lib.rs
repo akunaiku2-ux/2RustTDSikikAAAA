@@ -517,6 +517,19 @@ impl Store {
         Ok(())
     }
 
+    /// Forgets the message id of a part, so the upload is planned again.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the row cannot be updated.
+    pub fn clear_part_message(&self, file_id: i64, part_index: i64) -> Result<(), StoreError> {
+        self.conn.execute(
+            "UPDATE parts SET message_id = NULL WHERE file_id = ?1 AND part_index = ?2",
+            params![file_id, part_index],
+        )?;
+        Ok(())
+    }
+
     /// Appends an entry to the channel oplog and returns its sequence.
     pub fn append_oplog(
         &self,

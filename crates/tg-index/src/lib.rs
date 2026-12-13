@@ -25,10 +25,10 @@
 
 #![forbid(unsafe_code)]
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use tg_chunk::{plan_parts, SHA256_HEX_LEN};
-use tg_store::{FileRow, PartRow, Store, StoreError};
+use tg_store::{FileRow, PartRow, Store, StoreError, SyncState};
 
 /// A part as observed in a Telegram channel scan.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -737,6 +737,92 @@ pub fn reconcile(snapshot: &Snapshot, channel: &ChannelView) -> Report {
     Report { actions }
 }
 
+/// How much of the channel a scan covered.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ScanScope {
+    /// The whole channel history was listed, so a message the index points at
+    /// and the scan did not see is really gone.
+    Complete,
+    /// Only a window was listed, so absence is not evidence and no message id
+    /// may be cleared.
+    Partial,
+}
+
+/// What [`repair`] changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct RepairSummary {
+    /// Parts whose stored message id was cleared.
+    pub cleared: u32,
+    /// Files marked [`SyncState::Error`].
+    pub marked_error: u32,
+    /// `Missing` parts left alone because the scan was partial.
+    pub deferred: u32,
+}
+
+/// Applies the store-side repairs a report justifies.
+///
+/// Exactly two writes are ever made, and nothing is deleted:
+///
+/// - an [`Action::Missing`] part has its message id cleared so the upload is
+///   planned again — only under [`ScanScope::Complete`], because a partial
+///   listing cannot prove a message is gone;
+/// - a file with a [`Action::Mismatch`], [`Action::Inconsistent`],
+///   [`Action::Empty`], [`Action::SizeMismatch`], [`Action::WrongPartCount`],
+///   [`Action::Negative`] or [`Action::BadDigest`] is marked
+///   [`SyncState::Error`] so the UI stops presenting it as synced.
+///
+/// [`Action::Confirmed`], [`Action::Unconfirmed`] and [`Action::Orphan`] cause
+/// no write: the first is agreement, the second is still uploading, and an
+/// orphan is a channel-side row the index does not know about.
+///
+/// # Errors
+///
+/// Returns [`StoreError`] when a write fails.
+pub fn repair(
+    store: &Store,
+    report: &Report,
+    scope: ScanScope,
+) -> Result<RepairSummary, StoreError> {
+    let mut summary = RepairSummary::default();
+    let mut marked: BTreeSet<i64> = BTreeSet::new();
+
+    for action in &report.actions {
+        match action {
+            Action::Missing {
+                file_id,
+                part_index,
+                ..
+            } => {
+                if scope == ScanScope::Complete {
+                    store.clear_part_message(*file_id, *part_index)?;
+                    summary.cleared += 1;
+                } else {
+                    summary.deferred += 1;
+                }
+            }
+            Action::Mismatch { file_id, .. }
+            | Action::Inconsistent { file_id, .. }
+            | Action::Empty { file_id }
+            | Action::SizeMismatch { file_id, .. }
+            | Action::WrongPartCount { file_id, .. }
+            | Action::Negative { file_id, .. }
+            | Action::BadDigest { file_id, .. } => {
+                marked.insert(*file_id);
+            }
+            Action::Confirmed { .. }
+            | Action::Unconfirmed { .. }
+            | Action::Orphan { .. } => {}
+        }
+    }
+
+    for file_id in marked {
+        store.set_sync_state(file_id, SyncState::Error)?;
+        summary.marked_error += 1;
+    }
+
+    Ok(summary)
+}
+
 /// Read access to the index, so the reconciler can run against a live store
 /// without owning a connection.
 pub trait IndexSource {
@@ -1415,5 +1501,200 @@ mod tests {
             &issues[1],
             ScanIssue::MissingPart { path, part_index: 0 } if path == "a.bin"
         ));
+    }
+
+    fn one_part_store(size: i64, message_id: Option<i64>) -> (Store, i64) {
+        let store = Store::open_in_memory().unwrap();
+        let id = store
+            .insert_file(&NewFile {
+                name_blob: vec![1],
+                path_blob: vec![2],
+                size,
+                mtime: 5,
+                sha256: "a".repeat(SHA256_HEX_LEN),
+                part_count: 1,
+                wrapped_key: vec![3],
+            })
+            .unwrap();
+        store.replace_parts(&[part(id, 0, size, message_id)]).unwrap();
+        (store, id)
+    }
+
+    fn message_id_of(store: &Store, file_id: i64) -> Option<i64> {
+        store.parts_of(file_id).unwrap()[0].message_id
+    }
+
+    #[test]
+    fn a_complete_scan_clears_a_missing_message() {
+        let (store, id) = one_part_store(10, Some(9));
+        let index = Index::new(StoreSource(&store));
+        let report = index.verify().unwrap();
+        assert_eq!(report.problems().len(), 1);
+
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary.cleared, 1);
+        assert_eq!(summary.deferred, 0);
+        assert_eq!(summary.marked_error, 0);
+        assert_eq!(message_id_of(&store, id), None);
+        // Clearing the message id does not by itself mark the file.
+        assert_eq!(store.get_file(id).unwrap().unwrap().sync_state, SyncState::Pending);
+    }
+
+    #[test]
+    fn a_partial_scan_defers_a_missing_message() {
+        let (store, id) = one_part_store(10, Some(9));
+        let index = Index::new(StoreSource(&store));
+        let report = index.verify().unwrap();
+
+        let summary = repair(&store, &report, ScanScope::Partial).unwrap();
+        assert_eq!(summary.cleared, 0);
+        assert_eq!(summary.deferred, 1);
+        assert_eq!(summary.marked_error, 0);
+        assert_eq!(message_id_of(&store, id), Some(9));
+    }
+
+    #[test]
+    fn a_mismatch_marks_the_file_as_error() {
+        let (store, id) = one_part_store(10, Some(7));
+        let channel = ChannelView {
+            parts: vec![seen(7, "a.bin", 0, 11)],
+        };
+        let index = Index::new(StoreSource(&store));
+        let report = index.reconcile(&channel).unwrap();
+        assert!(!report.is_clean());
+
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary.marked_error, 1);
+        assert_eq!(summary.cleared, 0);
+        assert_eq!(
+            store.get_file(id).unwrap().unwrap().sync_state,
+            SyncState::Error
+        );
+    }
+
+    #[test]
+    fn a_clean_report_changes_nothing() {
+        let (store, id) = one_part_store(10, Some(7));
+        let channel = ChannelView {
+            parts: vec![seen(7, "a.bin", 0, 10)],
+        };
+        let index = Index::new(StoreSource(&store));
+        let report = index.reconcile(&channel).unwrap();
+        assert!(report.is_clean());
+
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary, RepairSummary::default());
+        assert_eq!(message_id_of(&store, id), Some(7));
+        assert_eq!(store.get_file(id).unwrap().unwrap().sync_state, SyncState::Pending);
+    }
+
+    #[test]
+    fn an_unconfirmed_part_is_left_alone() {
+        let (store, id) = one_part_store(10, None);
+        let index = Index::new(StoreSource(&store));
+        let report = index.verify().unwrap();
+
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary, RepairSummary::default());
+        assert_eq!(message_id_of(&store, id), None);
+    }
+
+    #[test]
+    fn an_inconsistent_file_is_marked_as_error() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store
+            .insert_file(&NewFile {
+                name_blob: vec![1],
+                path_blob: vec![2],
+                size: 10,
+                mtime: 5,
+                sha256: "a".repeat(SHA256_HEX_LEN),
+                part_count: 2,
+                wrapped_key: vec![3],
+            })
+            .unwrap();
+        store.replace_parts(&[part(id, 0, 10, Some(7))]).unwrap();
+
+        let report = reconcile(
+            &Snapshot {
+                files: vec![store.get_file(id).unwrap().unwrap()],
+                parts: store.parts_of(id).unwrap(),
+            },
+            &ChannelView::new(),
+        );
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary.marked_error, 1);
+        assert_eq!(
+            store.get_file(id).unwrap().unwrap().sync_state,
+            SyncState::Error
+        );
+    }
+
+    #[test]
+    fn repair_never_deletes_a_row() {
+        let (store, id) = one_part_store(10, Some(9));
+        let index = Index::new(StoreSource(&store));
+        let report = index.verify().unwrap();
+
+        repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(store.count_files().unwrap(), 1);
+        assert_eq!(store.parts_of(id).unwrap().len(), 1);
+        assert!(store.fsck().unwrap().is_empty());
+    }
+
+    #[test]
+    fn one_file_is_marked_once_however_many_problems_it_has() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store
+            .insert_file(&NewFile {
+                name_blob: vec![1],
+                path_blob: vec![2],
+                size: 10,
+                mtime: 5,
+                sha256: "a".repeat(SHA256_HEX_LEN),
+                part_count: 1,
+                wrapped_key: vec![3],
+            })
+            .unwrap();
+        store.replace_parts(&[part(id, 0, 5, Some(9))]).unwrap();
+
+        let report = Report {
+            actions: vec![
+                Action::Inconsistent {
+                    file_id: id,
+                    declared: 2,
+                    actual: 1,
+                },
+                Action::SizeMismatch {
+                    file_id: id,
+                    file_size: 10,
+                    parts_size: 5,
+                },
+                Action::Missing {
+                    file_id: id,
+                    part_index: 0,
+                    message_id: 9,
+                },
+            ],
+        };
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary.cleared, 1);
+        assert_eq!(summary.marked_error, 1);
+        assert_eq!(message_id_of(&store, id), None);
+    }
+
+    #[test]
+    fn an_orphan_causes_no_write() {
+        let report = Report {
+            actions: vec![Action::Orphan {
+                message_id: 5,
+                path: "x.bin".to_owned(),
+                part_index: 0,
+            }],
+        };
+        let store = Store::open_in_memory().unwrap();
+        let summary = repair(&store, &report, ScanScope::Complete).unwrap();
+        assert_eq!(summary, RepairSummary::default());
+        assert_eq!(store.count_files().unwrap(), 0);
     }
 }
