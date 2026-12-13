@@ -840,8 +840,9 @@ mod tests {
         let data: Vec<u8> = (0..1_000u32).map(|index| (index % 251) as u8).collect();
         let (path, key, sha256) = sealed_file(&data, 64);
         let mut content = FileContent::new();
+        // `reqwest_get` asks for /files/file-1.
         content
-            .add("local-1", &path, &key, "local.bin", &sha256)
+            .add("file-1", &path, &key, "local.bin", &sha256)
             .unwrap();
         assert_eq!(content.len(), 1);
         assert!(!content.is_empty());
