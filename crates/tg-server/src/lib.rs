@@ -142,7 +142,8 @@ impl FileContent {
                 sha256: sha256.to_owned(),
             }],
         };
-        self.entries.insert(id.to_owned(), Entry { reader, manifest });
+        self.entries
+            .insert(id.to_owned(), Entry { reader, manifest });
         Ok(())
     }
 
@@ -822,7 +823,10 @@ mod tests {
         path
     }
 
-    fn sealed_file(plaintext: &[u8], chunk_size: u32) -> (std::path::PathBuf, tg_crypto::Key, String) {
+    fn sealed_file(
+        plaintext: &[u8],
+        chunk_size: u32,
+    ) -> (std::path::PathBuf, tg_crypto::Key, String) {
         let key = tg_crypto::Key::generate();
         let sealed = tg_crypto::seal_with_chunk_size(plaintext, &key, chunk_size).unwrap();
         let path = temp_envelope("serve");
