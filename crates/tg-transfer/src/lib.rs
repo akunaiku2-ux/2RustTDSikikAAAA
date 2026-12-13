@@ -254,14 +254,16 @@ impl std::error::Error for TransferError {}
 /// Whether a state transition is legal.
 pub fn can_transition(from: State, to: State) -> bool {
     use State::*;
-    match (from, to) {
-        (Queued, Running | Cancelled) => true,
-        (Running, Paused | Completed | Failed | Cancelled) => true,
-        (Paused, Queued | Cancelled) => true,
-        (Failed, Queued | Cancelled) => true,
-        (same, same) => true,
-        _ => false,
+    if from == to {
+        return true;
     }
+    matches!(
+        (from, to),
+        (Queued, Running | Cancelled)
+            | (Running, Paused | Completed | Failed | Cancelled)
+            | (Paused, Queued | Cancelled)
+            | (Failed, Queued | Cancelled)
+    )
 }
 
 /// A queue with per-kind concurrency limits.
@@ -546,7 +548,10 @@ mod tests {
         let manifest = manifest(size, 2);
         let progress = vec![PartProgress::new(0), PartProgress::new(1)];
         let steps = remaining_steps(&manifest, &progress);
-        assert_eq!(steps.len() as u64, chunks_in_part(tg_core_types::ByteSize::MAX_PART) + 1);
+        assert_eq!(
+            steps.len() as u64,
+            chunks_in_part(tg_core_types::ByteSize::MAX_PART) + 1
+        );
         assert_eq!(steps[0].part_index, 0);
         let first_part_chunk_count = chunks_in_part(tg_core_types::ByteSize::MAX_PART) as usize;
         assert_eq!(steps[first_part_chunk_count].part_index, 1);
@@ -590,7 +595,12 @@ mod tests {
         let mut queue = Queue::new(2, 2);
         for id in 0..4 {
             queue
-                .push(Transfer::new(TransferId(id), Kind::Upload, "a.bin", &manifest))
+                .push(Transfer::new(
+                    TransferId(id),
+                    Kind::Upload,
+                    "a.bin",
+                    &manifest,
+                ))
                 .unwrap();
         }
         assert_eq!(queue.active_count(Kind::Upload), 0);
@@ -696,7 +706,10 @@ mod tests {
         for _ in 0..10 {
             queue.record_chunk(TransferId(1), &manifest, 0).unwrap();
         }
-        assert_eq!(queue.get(TransferId(1)).unwrap().progress[0].chunks_done, 10);
+        assert_eq!(
+            queue.get(TransferId(1)).unwrap().progress[0].chunks_done,
+            10
+        );
         assert_eq!(queue.is_complete(TransferId(1), &manifest).unwrap(), true);
     }
 
@@ -758,5 +771,4 @@ mod tests {
             assert_eq!(step.chunk_index, chunk.chunk_index);
         }
     }
-
 }
