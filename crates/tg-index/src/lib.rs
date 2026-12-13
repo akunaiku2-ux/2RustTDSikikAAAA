@@ -258,7 +258,9 @@ pub struct Report {
 impl Report {
     /// An empty report.
     pub const fn new() -> Self {
-        Self { actions: Vec::new() }
+        Self {
+            actions: Vec::new(),
+        }
     }
 
     /// Number of parts the index and the channel agree on.
@@ -271,7 +273,10 @@ impl Report {
 
     /// Every action that is not an agreement.
     pub fn problems(&self) -> Vec<&Action> {
-        self.actions.iter().filter(|action| action.is_problem()).collect()
+        self.actions
+            .iter()
+            .filter(|action| action.is_problem())
+            .collect()
     }
 
     /// Whether the index and the channel agree everywhere.
@@ -786,10 +791,14 @@ mod tests {
             parts: vec![seen(7, "a/b.bin", 0, 1_000)],
         };
         let report = reconcile(&snapshot, &channel);
-        assert!(report
-            .problems()
-            .iter()
-            .any(|action| matches!(action, Action::Inconsistent { declared: 2, actual: 1, .. })));
+        assert!(report.problems().iter().any(|action| matches!(
+            action,
+            Action::Inconsistent {
+                declared: 2,
+                actual: 1,
+                ..
+            }
+        )));
     }
 
     #[test]
@@ -843,10 +852,14 @@ mod tests {
             parts: vec![seen(7, "a/b.bin", 0, 900)],
         };
         let report = reconcile(&snapshot, &channel);
-        assert!(report
-            .problems()
-            .iter()
-            .any(|action| matches!(action, Action::SizeMismatch { file_size: 1_000, parts_size: 900, .. })));
+        assert!(report.problems().iter().any(|action| matches!(
+            action,
+            Action::SizeMismatch {
+                file_size: 1_000,
+                parts_size: 900,
+                ..
+            }
+        )));
     }
 
     #[test]
@@ -951,9 +964,7 @@ mod tests {
             })
             .unwrap();
         let id = store.list_files(1, 0).unwrap()[0].id;
-        store
-            .replace_parts(&[part(id, 0, 10, Some(7))])
-            .unwrap();
+        store.replace_parts(&[part(id, 0, 10, Some(7))]).unwrap();
 
         let index = Index::new(StoreSource(&store));
         let snapshot = index.snapshot().unwrap();
@@ -983,9 +994,7 @@ mod tests {
             })
             .unwrap();
         let id = store.list_files(1, 0).unwrap()[0].id;
-        store
-            .replace_parts(&[part(id, 0, 10, None)])
-            .unwrap();
+        store.replace_parts(&[part(id, 0, 10, None)]).unwrap();
 
         let index = Index::new(StoreSource(&store));
         let report = index.verify().unwrap();
