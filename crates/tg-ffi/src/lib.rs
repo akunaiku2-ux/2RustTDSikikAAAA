@@ -409,6 +409,16 @@ impl IndexHandle {
             .map_err(|_| IndexError::Store)
     }
 
+    /// Fetches one row, or `None` when it does not exist.
+    fn file(&self, file_id: i64) -> Option<StoredFile> {
+        let store = lock_store(self).ok()?;
+        store
+            .get_file(file_id)
+            .ok()
+            .flatten()
+            .map(|row| StoredFile::from_row(&row))
+    }
+
     /// Number of indexed files.
     fn count(&self) -> Result<i64, IndexError> {
         lock_store(self)?
@@ -546,15 +556,15 @@ impl IndexHandle {
 
 /// Encrypts one metadata column for one index row (`docs/ENCRYPTION_SPEC.md` §6).
 ///
-/// Returns `None` when the key is not 32 bytes or sealing fails.
+/// Returns `None` when the master key is not 32 bytes or sealing fails.
 #[export]
 fn seal_metadata(
-    index_key: Vec<u8>,
+    master_key: Vec<u8>,
     row_id: i64,
     column: String,
     plaintext: Vec<u8>,
 ) -> Option<Vec<u8>> {
-    let key = tg_core_keys::index_key(&index_key).ok()?;
+    let key = tg_core_keys::index_key(&master_key).ok()?;
     tg_core_keys::seal_metadata(&key, row_id, column.as_bytes(), &plaintext).ok()
 }
 
@@ -565,11 +575,11 @@ fn seal_metadata(
 #[export]
 fn open_metadata(
     blob: Vec<u8>,
-    index_key: Vec<u8>,
+    master_key: Vec<u8>,
     row_id: i64,
     column: String,
 ) -> Option<Vec<u8>> {
-    let key = tg_core_keys::index_key(&index_key).ok()?;
+    let key = tg_core_keys::index_key(&master_key).ok()?;
     tg_core_keys::open_metadata(&blob, &key, row_id, column.as_bytes())
         .ok()
         .map(|plain| plain.to_vec())

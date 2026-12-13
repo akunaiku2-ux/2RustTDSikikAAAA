@@ -1,6 +1,5 @@
 package app.tgcloud.drive.data
 
-import uniffi.tg_ffi.deriveIndexKey
 import uniffi.tg_ffi.openMetadata
 
 /**
@@ -15,10 +14,11 @@ class StoreDriveRepository(
 ) : DriveRepository {
 
     override suspend fun files(): List<DriveFile> {
+        // The core derives the index key from the master key, so the master
+        // key itself is all the repository needs.
         val master = vault.masterKey() ?: error("the vault is unavailable")
-        val indexKey = deriveIndexKey(master) ?: error("the index key could not be derived")
         val decrypt = MetaDecryptor { blob, rowId, column ->
-            openMetadata(blob, indexKey, rowId, column)
+            openMetadata(blob, master, rowId, column)
         }
         return IndexBridge.open(path).files().map { toDriveFile(it, decrypt) }
     }
