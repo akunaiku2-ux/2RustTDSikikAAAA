@@ -16,9 +16,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49088911309
-- Run ID: `49088911309`
-- Commit: `32c72ffefe041374484c0f9218fe7f7540fb4677`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49155597455
+- Run ID: `49155597455`
+- Commit: `8cbcf7713492da403f547bc52d53c75a029a02e6`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify, report)
 
 ## Rust results
@@ -26,29 +26,26 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
 | `tg-chunk` | 22 | ok | 0.00 s |
-| `tg-core-keys` | 23 | ok | 8.37 s |
+| `tg-core-keys` | 23 | ok | 14.18 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
-| `tg-crypto` | 27 | ok | 8.46 s |
-| `tg-index` | 41 | ok | 0.01 s |
+| `tg-crypto` | 32 | ok | 32.07 s |
+| `tg-index` | 43 | ok | 0.01 s |
 | `tg-pool` | 8 | ok | 0.00 s |
-| `tg-server` | 23 | ok | 0.54 s |
-| `tg-store` | 33 | ok | 0.02 s |
+| `tg-server` | 23 | ok | 0.90 s |
+| `tg-store` | 34 | ok | 0.03 s |
 | `tg-stream` | 18 | ok | 0.00 s |
-| `tg-sync` | 17 | ok | 0.00 s |
+| `tg-sync` | 23 | ok | 0.01 s |
 | `tg-telegram` | 16 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
-| `tg-ffi` | 11 | ok | 0.00 s |
+| `tg-ffi` | 11 | ok | 0.01 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **275** | | |
+| **total** | **289** | | |
 
-Run `49140902882`, commit `eb8d6e81294ba1755d38a2299ba070af48419850`. Log:
-`reports/49140902882.md`.
+Run `49155597455`, commit `8cbcf7713492da403f547bc52d53c75a029a02e6`. Log:
+`reports/49155597455.md`. One doctest (`Sealer`) also passes.
 
-Per-crate timings: `tg-chunk` 22, `tg-core-keys` 23 (10.85 s),
-`tg-core-types` 15, `tg-crypto` 27 (13.52 s), `tg-ffi` 11 (0.01 s),
-`tg-index` 41 (0.01 s), `tg-pool` 8, `tg-server` 23 (0.65 s), `tg-store` 31
-(0.02 s), `tg-stream` 18, `tg-sync` 17, `tg-telegram` 16, `tg-transfer` 21 →
-**273** Rust tests; Kotlin JVM 22.
+Prior green run `49145227097`, commit
+`971efc217c7cfb1c979615d9e0f4a9ad03e331ff`: **277** Rust tests; Kotlin JVM 22.
 
 ## Kotlin results
 

@@ -214,10 +214,9 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49145227097
-- Run ID: `49145227097`, commit `971efc217c7cfb1c979615d9e0f4a9ad03e331ff`
-- Conclusion: `success` (all five jobs; the first attempt's log upload failed and
-  was rerun with `gh run rerun --failed`)
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49155597455
+- Run ID: `49155597455`, commit `8cbcf7713492da403f547bc52d53c75a029a02e6`
+- Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -265,10 +264,21 @@ All four F2 spikes are now implemented and green. F2 is complete.
   `Report::pending_uploads` lists `(file_id, part_index)` for an unconfirmed
   part (no message id) and for a part a complete repair just cleared. The sync
   worker uses it as its work list.
-- Rust tests total **277** (`tg-store` 33, `tg-index` 43, `tg-sync` 17,
-  `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23, `tg-telegram` 16); Kotlin JVM
-  tests 22. APK 17,196,217 B, under the 25 MiB budget, arm64-v8a, signed v2,
-  lint BUILD SUCCESSFUL.
+- The outbox now has an engine: `tg_sync::drain::drain_once` walks due rows in
+  execution order, hands each to an `OpSink` (where the transport lives), drops
+  confirmed rows and defers failures with a retry deadline.
+  `DrainOptions::max_steps` bounds one pass and `next_due` returns the earliest
+  future deadline so a worker can sleep instead of polling. `tg-store` gained
+  `outbox_next_due`.
+- `tg-crypto` gained a streaming `Sealer`: `seal` holds the whole plaintext,
+  which cannot work for a 1.9 GB part, while `Sealer` buffers one 8 MiB chunk
+  at a time and writes the envelope incrementally. The declared length is
+  checked on write and on finish. This is what keeps the upload path's resident
+  plaintext bounded by the chunk size (F6 RAM budget).
+- Rust tests total **289** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 23,
+  `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16) plus one
+  `Sealer` doctest; Kotlin JVM tests 22. APK 17,196,345 B, under the 25 MiB
+  budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
 

@@ -7,18 +7,18 @@ not estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 | Measurement | Value | How |
 | --- | --- | --- |
-| `tg-crypto` test suite (27 tests, includes a 3×8 MiB multi-chunk round trip and 11 `ChunkReader` file tests) | 8.46 s | `reports/49112958597.md` (13.22 s in `49072796394`, 7.47 s in `49036539129`, 14.18 s in `49068922421` — CI runner variance) |
+| `tg-crypto` test suite (32 tests, includes a 3×8 MiB multi-chunk round trip, 11 `ChunkReader` file tests and 5 streaming-`Sealer` tests) | 32.07 s | `reports/49155597455.md` (8.46 s in `49112958597`, 13.22 s in `49072796394`, 7.47 s in `49036539129` — CI runner variance; the streaming tests add three ~25 MiB allocations) |
 | `tg-core-keys` test suite (14 tests, each backup/wrap path runs Argon2id 64 MiB / t=3 / p=1) | 8.18 s | `reports/49076817679.md` (11.31 s in `49075172406`, 14.82 s in `49068922421`); implies ≈0.6 s per Argon2id derivation on a shared CI vCPU |
 | `tg-chunk` test suite (22 tests, includes 1.9 GB-range planning) | 0.00 s | `reports/49072796394.md`; planning is pure arithmetic |
 | `tg-transfer` test suite (21 tests, includes 1.9 GB part geometry) | 0.00 s | `reports/49075172406.md`; queue and resume planning are pure arithmetic |
 | `tg-stream` test suite (18 tests, includes 1.9 GB part windows) | 0.00 s | `reports/49076817679.md`; range planning walks only the touched parts |
 | `tg-telegram` test suite (16 tests, flood backoff + login state machine + transport error/mapping types) | 0.00 s | `reports/49134175439.md`; pure policy, no network |
-| `tg-store` test suite (30 tests, includes schema creation, `fsck` and the outbox) | 0.02 s | `reports/49112958597.md`; in-memory SQLite, bundled build |
-| `tg-index` test suite (32 tests, includes a live in-memory `Store` reconcile and the caption protocol) | 0.00 s | `reports/49112958597.md`; reconciler and caption parsing are pure |
+| `tg-store` test suite (34 tests, includes schema creation, `fsck`, the outbox and `outbox_next_due`) | 0.03 s | `reports/49155597455.md`; in-memory SQLite, bundled build |
+| `tg-index` test suite (43 tests, includes a live in-memory `Store` reconcile, the caption protocol and `pending_uploads`) | 0.01 s | `reports/49155597455.md`; reconciler and caption parsing are pure |
 | `tg-server` test suite (23 tests, includes an 8 MiB stream, a real socket round trip and `FileContent` over an envelope file) | 0.54 s | `reports/49112958597.md`; dominated by the tokio runtime, not by I/O |
 | `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
-| Debug APK size | 17,196,217 B (16.4 MiB) | `apk-verify.log`, run `49145227097` (17,191,865 B at `49134175439`; 17,138,685 B at `49112958597`; 14,636,965 B at `49088911309` when the F5 store bridge linked SQLite in). The grammers transport adds **0 B**: `tg-ffi` does not depend on `tg-telegram`, so it stays out of the APK |
-| `lib/arm64-v8a/libtg_ffi.so` | 3,295,360 B | `unzip -l` in `apk-verify.log` (544,864 B at F0; 3,291,008 B at `49134175439`) |
+| Debug APK size | 17,196,345 B (16.4 MiB) | `apk-verify.log`, run `49155597455` (17,191,865 B at `49134175439`; 17,138,685 B at `49112958597`; 14,636,965 B at `49088911309` when the F5 store bridge linked SQLite in). The grammers transport adds **0 B**: `tg-ffi` does not depend on `tg-telegram`, so it stays out of the APK |
+| `lib/arm64-v8a/libtg_ffi.so` | 3,295,360 B | `unzip -l` in `apk-verify.log` (544,864 B at F0; 3,291,008 B at `49134175439`; unchanged by the drain loop and `Sealer`, which are not in `tg-ffi`) |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
 | CI total (5 jobs) | ~5–6 min | Actions run timings |
 
@@ -53,6 +53,16 @@ Numbers: [BELUM DIVERIFIKASI DI PERANGKAT].
   chunks); the on-device number is [BELUM DIVERIFIKASI DI PERANGKAT].
 - Target: 1080p playback start within 2 s on a mid-range arm64 device
   [BELUM DIVERIFIKASI DI PERANGKAT].
+
+## Upload memory bound
+
+The upload path never holds a part in memory. `tg_crypto::Sealer` buffers one
+8 MiB envelope chunk at a time and `tg_chunk::plan_chunks` hands the reader
+512 KiB MTProto windows, so the resident plaintext is bounded by
+`DEFAULT_CHUNK_SIZE + MTPROTO_CHUNK_SIZE` regardless of the part size. `Sealer`
+rejects a stream that overruns or underruns the declared length, so a truncated
+part cannot be sealed silently. The on-device measurement is
+[BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Budgets to enforce in F6
 
