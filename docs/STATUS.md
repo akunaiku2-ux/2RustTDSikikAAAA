@@ -120,12 +120,43 @@ All four F2 spikes are now implemented and green. F2 is complete.
   is gated on real credentials; the policy it needs is proven here first
 - Rust tests total 140; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
 
+**F3: local index store DONE (SQLite).**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49081092555
+- Run ID: `49081092555`, commit `8218cdd`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-store` — 20 tests: `rusqlite` with the `bundled` feature (no system
+  SQLite on Android), schema v1 (`files`, `parts`, `oplog`) applied idempotently
+  with a `user_version` migration, `SyncState` round trip, part replace/list,
+  message-id recording, oplog append/read, delete cascade, and `fsck` reporting
+  missing parts, orphan parts and bad sync states. Names and paths are stored as
+  encrypted blobs; size/mtime/sha256/sync_state stay plaintext for sorting
+- CI: the bundled SQLite C build needs a cross C compiler, so `verify` now
+  installs `gcc-aarch64-linux-gnu` for the linux cross check and the Android
+  toolchain action exports the NDK clang for `aarch64-linux-android`
+- Rust tests total 160; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
+
+**F3: index facade and channel reconciler DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49084057487
+- Run ID: `49084057487`, commit `d0da10a647ee758e40ea7e8b121608f4cb1d7244`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-index` — 19 tests: a pure reconciler that joins an index snapshot
+  to a Telegram channel scan by message id and reports confirmed, unconfirmed,
+  missing, mismatched (size, digest, both) and orphan parts, plus internally
+  inconsistent rows (declared-vs-actual part count, size sum, wrong part count
+  for the size, negative values, malformed digests). `scan_issues` validates a
+  fresh scan for gaps, duplicates and non-zero-based runs. The
+  `IndexSource`/`StoreSource`/`Index` facade is read-only over `tg-store`
+- Rust tests total 179; Kotlin JVM tests 4; APK 14,598,295 B, arm64-v8a, signed v2
+- **F3 is complete.** Next: F4 (loopback HTTP streaming server + first UI).
+
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
-- [ ] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy done; store/index next)
+- [x] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance

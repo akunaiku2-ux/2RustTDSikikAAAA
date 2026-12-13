@@ -1,6 +1,6 @@
 # COVERAGE
 
-Last updated: 2026-12-12 (F3: keys, chunk/manifest, transfer queue, stream planner, telegram policy).
+Last updated: 2026-12-12 (F3 complete: keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index).
 
 ## Rust unit tests (JVM-side tests are in the Android section)
 
@@ -17,8 +17,10 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-telegram` | 13 | `FLOOD_WAIT_X` / `FLOOD_PREMIUM_WAIT_X` parsing, flood-wait override, exponential backoff, cap, clamped jitter, give-up threshold, phone validation, happy login path, passwordless login, invalid phone, illegal transitions, terminal states, `Failed` reachable from any active state |
 | `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
 | `tg-sync` | 13 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved |
+| `tg-store` | 20 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection |
+| `tg-index` | 19 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel |
 | `tg-ffi` | 0 | UniFFI bridge only; exercised through the Android UI |
-| **total** | **140** | |
+| **total** | **179** | |
 
 ## Kotlin JVM tests
 
@@ -35,20 +37,22 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
   [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
 - No Android Keystore interaction yet: the vault unwraps the master key on the
   Kotlin side and passes it in. [BELUM DIVERIFIKASI DI PERANGKAT]
-- No streaming server test yet (F4).
+- No streaming server test yet (F4): `tg-stream` covers only the pure
+  Range→read decision.
 - No multi-bot pool with real connections (only the pure policy is tested).
-- No database/DAO tests (Room/SQLite not yet wired).
+- The `tg-index` reconciler is tested against hand-built snapshots; joining it
+  to a real channel scan (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Evidence
 
-- Run `49079141163` (commit `3ce0027861a8f997f99972913f9848b02735804d`),
+- Run `49084057487` (commit `d0da10a647ee758e40ea7e8b121608f4cb1d7244`),
   conclusion `success`: `tg-chunk` 22/22, `tg-core-keys` 14/14, `tg-core-types`
-  15/15, `tg-crypto` 16/16, `tg-pool` 8/8, `tg-stream` 18/18, `tg-sync` 13/13,
-  `tg-telegram` 13/13, `tg-transfer` 21/21 → **140 Rust tests**. Kotlin
-  `FormatTest` 4/4 + lint BUILD SUCCESSFUL. APK 14,598,295 B, arm64-v8a only,
-  `libtg_ffi.so` 785,704 B, zipalign OK, apksigner v2 Verifies.
-  Log: `reports/49079141163.md`.
-- Earlier green runs: `49076817679` (stream planner), `49075172406`
-  (transfer queue), `49072796394` (chunk/manifest), `49068922421`
-  (key hierarchy), `49036539129` (F2 SP-3), `49033488092` (SP-4),
-  `49027005984` (SP-1/SP-2).
+  15/15, `tg-crypto` 16/16, `tg-index` 19/19, `tg-pool` 8/8, `tg-store` 20/20,
+  `tg-stream` 18/18, `tg-sync` 13/13, `tg-telegram` 13/13, `tg-transfer` 21/21
+  → **179 Rust tests**. Kotlin `FormatTest` 4/4 + lint BUILD SUCCESSFUL.
+  APK 14,598,295 B, arm64-v8a only, `libtg_ffi.so` 785,704 B, zipalign OK,
+  apksigner v2 Verifies. Log: `reports/49084057487.md`.
+- Earlier green runs: `49081092555` (store), `49079141163` (telegram policy),
+  `49076817679` (stream planner), `49075172406` (transfer queue),
+  `49072796394` (chunk/manifest), `49068922421` (key hierarchy),
+  `49036539129` (F2 SP-3), `49033488092` (SP-4), `49027005984` (SP-1/SP-2).

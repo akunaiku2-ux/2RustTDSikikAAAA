@@ -11,6 +11,7 @@ members = [
     "crates/tg-sync",
     "crates/tg-stream",
     "crates/tg-telegram",
+    "crates/tg-server",
     "crates/tg-store",
     "crates/tg-transfer",
     "crates/uniffi-bindgen",

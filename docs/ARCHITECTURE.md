@@ -17,23 +17,24 @@ cross-checked for `aarch64-linux-android`.
 
 | Crate | Responsibility | Status |
 | --- | --- | --- |
-| `tg-core-types` | shared DTOs | F0 |
-| `tg-core-keys` | master/index/content key hierarchy, key wrap, Argon2id backup | F3 |
-| `tg-chunk` | part/chunk planning, manifest, SHA-256 | F3 |
-| `tg-transfer` | queue, state machine, resume planning | F3 |
-| `tg-stream` | HTTP Range → part/chunk read plan (server in F4) | F3 |
-| `tg-store` | SQLite (WAL, FTS5) | planned F3 |
-| `tg-telegram` | flood backoff + login state machine now; `TgClient`/grammers transport in F7 | F3 (policy) |
-| `tg-botpool` | multi-bot scheduler, anti-FloodWait | planned F3 |
-| `tg-index` | local index + channel snapshot/oplog, fsck | planned F4 |
-| `tg-sync` | HLC conflicts, folder sync | planned F5 |
-| `tg-stream` | loopback HTTP, Range→part/chunk, cache | planned F4 |
-| `tg-fetch` | HTTP(S) link download | planned F6 |
-| `tg-backup` | automatic backup | planned F5 |
+| `tg-core-types` | shared DTOs (`ByteSize`, RFC 9110 range selection) | done F2 |
+| `tg-core-keys` | master/index/content key hierarchy, key wrap, Argon2id backup | done F3 |
+| `tg-chunk` | part/chunk planning, versioned manifest, SHA-256 | done F3 |
+| `tg-crypto` | chunked XChaCha20-Poly1305 envelope with header MAC | done F2 |
+| `tg-pool` | multi-bot least-loaded scheduler | done F2 |
+| `tg-sync` | three-way sync planner (pure) | done F2 |
+| `tg-transfer` | queue, state machine, resume planning | done F3 |
+| `tg-stream` | HTTP Range → part/chunk read plan | done F3 |
+| `tg-telegram` | flood backoff + login state machine; grammers transport in F7 | done F3 (policy) |
+| `tg-store` | SQLite index: schema v1 (`files`/`parts`/`oplog`), WAL, `fsck` | done F3 |
+| `tg-index` | channel reconciler + read-only facade over `tg-store` | done F3 |
+| `tg-ffi` | UniFFI surface | done F0 |
+| `uniffi-bindgen` | workspace-local binding generator | done F0 |
+| `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token) | planned F4 |
 | `tg-cache` | LRU caches, quotas | planned F4 |
+| `tg-backup` | automatic backup | planned F5 |
+| `tg-fetch` | HTTP(S) link download | planned F6 |
 | `tg-torrent` | librqbit integration | planned F6 |
-| `tg-ffi` | UniFFI surface | F0 |
-| `uniffi-bindgen` | workspace-local binding generator | F0 |
 
 ## Android modules (planned)
 

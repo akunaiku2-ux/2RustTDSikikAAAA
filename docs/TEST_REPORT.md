@@ -26,17 +26,22 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
 | `tg-chunk` | 22 | ok | 0.00 s |
-| `tg-core-keys` | 14 | ok | 11.31 s |
+| `tg-core-keys` | 14 | ok | 8.20 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
-| `tg-crypto` | 16 | ok | 14.18 s |
+| `tg-crypto` | 16 | ok | 8.40 s |
+| `tg-index` | 19 | ok | 0.00 s |
 | `tg-pool` | 8 | ok | 0.00 s |
+| `tg-store` | 20 | ok | 0.01 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-telegram` | 13 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **140** | | |
+| **total** | **179** | | |
+
+Run `49084057487`, commit `d0da10a647ee758e40ea7e8b121608f4cb1d7244`. Log:
+`reports/49084057487.md`.
 
 ## Kotlin results
 
@@ -84,6 +89,11 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49076352724` | two stream tests asserted chunk starts as if they were request bounds | assert the intersection instead |
 | `49077902245` | `FloodPolicy` derived `Eq` with an `f64` field | `PartialEq` only |
 | `49078303149` | clippy: derivable `Default`, match-as-`matches!` | `#[derive(Default)]`, `matches!` |
+| `49080284806` | rustfmt: 9 diffs in `tg-store` | reformatted (match arm, collect chain, long signature, tuple closure) |
+| `49080666085` | bundled SQLite needs a C compiler for `aarch64-unknown-linux-gnu` | `verify` installs `gcc-aarch64-linux-gnu` |
+| `49082684372` | rustfmt: 6 diffs in `tg-index` | reformatted (`const fn new`, iterator chain, two `matches!`, two `replace_parts` calls) |
+| `49083242540` | `i64` vs `usize` part-count comparison | `rows.len() as i64` |
+| `49083638544` | clippy: `Report::new` without `Default` | `#[derive(Default)]` |
 
 ## Not tested
 

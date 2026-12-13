@@ -1,6 +1,6 @@
 # PERFORMANCE
 
-Last updated: 2026-12-12 (F2). All numbers below are **measured in CI**, not
+Last updated: 2026-12-12 (F3). All numbers below are **measured in CI**, not
 estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 ## Measured (CI, run `49033488092`, commit `8a39dc82676ccd142257876972d44a38d3d3fdb5`)
@@ -13,8 +13,11 @@ estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | `tg-transfer` test suite (21 tests, includes 1.9 GB part geometry) | 0.00 s | `reports/49075172406.md`; queue and resume planning are pure arithmetic |
 | `tg-stream` test suite (18 tests, includes 1.9 GB part windows) | 0.00 s | `reports/49076817679.md`; range planning walks only the touched parts |
 | `tg-telegram` test suite (13 tests, flood backoff + login state machine) | 0.00 s | `reports/49079141163.md`; pure policy, no network |
-| Debug APK size | 14,341,071 B (13.7 MiB) | `apk-verify.log`, run `49020301867` |
-| `lib/arm64-v8a/libtg_ffi.so` | 544,864 B | `unzip -l` in `apk-verify.log` |
+| `tg-store` test suite (20 tests, includes schema creation and `fsck`) | 0.01 s | `reports/49084057487.md`; in-memory SQLite, bundled build |
+| `tg-index` test suite (19 tests, includes a live in-memory `Store` reconcile) | 0.00 s | `reports/49084057487.md`; reconciler is pure row arithmetic |
+| `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
+| Debug APK size | 14,598,295 B (13.9 MiB) | `apk-verify.log`, run `49084057487` (14,341,071 B at F0) |
+| `lib/arm64-v8a/libtg_ffi.so` | 785,704 B | `unzip -l` in `apk-verify.log` (544,864 B at F0) |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
 | CI total (5 jobs) | ~5–6 min | Actions run timings |
 
