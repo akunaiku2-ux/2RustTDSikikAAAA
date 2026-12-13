@@ -46,6 +46,11 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 - The Compose screen and the picker are not unit-tested. `DriveViewModel`'s
   state mapping is plain and the queue call is a one-liner, but the picker path
   itself is [BELUM DIVERIFIKASI DI PERANGKAT].
+- `SyncService` itself is not instrumented: starting a foreground service and
+  its notification need a device [BELUM DIVERIFIKASI DI PERANGKAT]. The loop's
+  timing policy (`SyncScheduler`) and the drain loop (`tg_sync::drain`) are
+  unit-tested, and `SyncController.None` is the seam the real transport will
+  replace.
 - `tg-server` has a local `FileContent` source and an in-memory test source; a
   Telegram-backed source (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
 - The Compose screen is not covered by an instrumented test yet

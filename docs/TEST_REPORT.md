@@ -54,6 +54,9 @@ Prior green run `49155597455`, commit
 | `FormatTest` | 5 | ok |
 | `DriveUiStateTest` | 5 | ok |
 | `StoredFileMapperTest` | 5 | ok |
+| `ProfilerTest` | 7 | ok |
+| `SyncSchedulerTest` | 7 | ok |
+| **total** | **29** | |
 | `:app:lintDebug` | — | BUILD SUCCESSFUL |
 
 ## APK verification (run `49020301867`)

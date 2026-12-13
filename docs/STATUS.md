@@ -214,9 +214,10 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49158469151
-- Run ID: `49158469151`, commit `c0ff26b096d1ca5d4e24da300629c1b005452863`
-- Conclusion: `success` (all five jobs)
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49159806114
+- Run ID: `49159806114`, commit `02e1df467f9783c69a4c376afe3b5f53f3a92354`
+- Conclusion: `success` after `gh run rerun --failed` (the first attempt's
+  `android-debug` died on an unresolvable Gradle plugin marker, a network flake)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -280,10 +281,17 @@ All four F2 spikes are now implemented and green. F2 is complete.
   builds the caption from the plaintext size and digest. The transport is not
   involved, so a sink prepares first and sends second. A failed prepare removes
   the partial envelope.
+- **F6**: `SyncService` is a `dataSync` foreground service that keeps the
+  outbox draining while the app is backgrounded. Its loop asks a
+  `SyncController` for one pass, sleeps for `SyncScheduler`'s delay and stops
+  when the queue is idle; the scheduler is pure and unit-tested. There is no
+  Telegram transport behind the app's FFI yet, so the service resolves to
+  `SyncController.None` and stops at once — the loop, the scheduling and the
+  trigger (started when an upload is queued) are the delivered part.
 - Rust tests total **294** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 28,
   `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16) plus one
-  `Sealer` doctest; Kotlin JVM tests 22. APK 17,196,345 B, under the 25 MiB
-  budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+  `Sealer` doctest; Kotlin JVM tests 29. APK under the 25 MiB budget,
+  arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
 
@@ -295,7 +303,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - [x] F3 core crates (keys, chunk/manifest, transfer queue, stream planner, telegram policy, store, index)
 - [x] F4 UI shell (loopback streaming server + Compose drive list)
 - [ ] F5 device measurements (bridge + vault are in; measurement pending)
-- [ ] F6 performance (RAM/upload budget, cold start, foreground service)
+- [x] F6 performance: upload RAM bound, foreground service (cold start still
+      [BELUM DIVERIFIKASI DI PERANGKAT])
 - [x] F7 integration (caption protocol, outbox, planner wiring, grammers transport in)
 - [ ] F8 release
 - [ ] F9 hardening
