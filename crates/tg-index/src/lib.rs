@@ -388,7 +388,7 @@ pub fn reconcile(snapshot: &Snapshot, channel: &ChannelView) -> Report {
 
     for file in files {
         let rows = parts_by_file.get(&file.id);
-        let actual = rows.map_or(0, Vec::len);
+        let actual: i64 = rows.map_or(0, |rows| rows.len() as i64);
 
         if file.size < 0 {
             actions.push(Action::Negative {
