@@ -8,6 +8,7 @@ members = [
     "crates/tg-ffi",
     "crates/tg-pool",
     "crates/tg-sync",
+    "crates/tg-stream",
     "crates/tg-transfer",
     "crates/uniffi-bindgen",
 ]
