@@ -371,6 +371,49 @@ pub struct OplogEntry {
     pub at: i64,
 }
 
+/// A queued local change, mirrored for the UI.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum StoredOutboxOp {
+    /// Upload a local file.
+    Upload,
+    /// Delete a file on both sides.
+    Delete,
+    /// Rename a file.
+    Rename,
+    /// Create a folder.
+    Mkdir,
+}
+
+impl From<tg_store::OutboxOp> for StoredOutboxOp {
+    fn from(op: tg_store::OutboxOp) -> Self {
+        match op {
+            tg_store::OutboxOp::Upload => Self::Upload,
+            tg_store::OutboxOp::Delete => Self::Delete,
+            tg_store::OutboxOp::Rename => Self::Rename,
+            tg_store::OutboxOp::Mkdir => Self::Mkdir,
+        }
+    }
+}
+
+/// One queued change.
+#[derive(Debug, Clone, uniffi::Record)]
+pub struct StoredOutboxEntry {
+    /// Row id.
+    pub id: i64,
+    /// The operation.
+    pub op: StoredOutboxOp,
+    /// Drive path the operation concerns.
+    pub path: String,
+    /// Attempts already made.
+    pub attempts: i64,
+    /// Last failure, if any.
+    pub last_error: Option<String>,
+    /// Creation time, unix milliseconds.
+    pub created_at: i64,
+    /// Earliest retry time, unix milliseconds.
+    pub not_before: Option<i64>,
+}
+
 /// Handle to an open local index. Methods take the lock internally, so the UI
 /// can hold one handle across requests.
 #[derive(uniffi::Object)]
@@ -513,6 +556,44 @@ impl IndexHandle {
                 at: entry.at,
             })
             .collect())
+    }
+
+    /// Queues a local change and returns its id.
+    fn push_outbox(&self, op: StoredOutboxOp, path: String) -> Result<i64, IndexError> {
+        let store_op = match op {
+            StoredOutboxOp::Upload => tg_store::OutboxOp::Upload,
+            StoredOutboxOp::Delete => tg_store::OutboxOp::Delete,
+            StoredOutboxOp::Rename => tg_store::OutboxOp::Rename,
+            StoredOutboxOp::Mkdir => tg_store::OutboxOp::Mkdir,
+        };
+        lock_store(self)?
+            .push_outbox(store_op, &path)
+            .map_err(|_| IndexError::Store)
+    }
+
+    /// Reads the queued changes, oldest first.
+    fn outbox(&self, limit: i64) -> Result<Vec<StoredOutboxEntry>, IndexError> {
+        let store = lock_store(self)?;
+        let rows = store.outbox(limit).map_err(|_| IndexError::Store)?;
+        Ok(rows
+            .iter()
+            .map(|entry| StoredOutboxEntry {
+                id: entry.id,
+                op: entry.op.into(),
+                path: entry.path.clone(),
+                attempts: entry.attempts,
+                last_error: entry.last_error.clone(),
+                created_at: entry.created_at,
+                not_before: entry.not_before,
+            })
+            .collect())
+    }
+
+    /// Number of queued changes.
+    fn outbox_count(&self) -> Result<i64, IndexError> {
+        lock_store(self)?
+            .outbox_count()
+            .map_err(|_| IndexError::Store)
     }
 
     /// Deletes a file and its parts.
@@ -720,6 +801,42 @@ mod tests {
     #[test]
     fn metadata_columns_match_the_core_tags() {
         assert_eq!(metadata_columns(), vec!["name", "path", "mime"]);
+    }
+
+    #[test]
+    fn outbox_round_trips_through_the_bridge() {
+        let handle = IndexHandle::open_memory();
+        assert_eq!(handle.outbox_count().unwrap(), 0);
+
+        let first = handle
+            .push_outbox(StoredOutboxOp::Upload, "clip.mp4".to_owned())
+            .unwrap();
+        let second = handle
+            .push_outbox(StoredOutboxOp::Delete, "old.bin".to_owned())
+            .unwrap();
+        assert!(second > first);
+        assert_eq!(handle.outbox_count().unwrap(), 2);
+
+        let entries = handle.outbox(10).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].id, first);
+        assert_eq!(entries[0].op, StoredOutboxOp::Upload);
+        assert_eq!(entries[0].path, "clip.mp4");
+        assert_eq!(entries[0].attempts, 0);
+        assert!(entries[0].last_error.is_none());
+        assert!(entries[0].not_before.is_none());
+        assert_eq!(entries[1].op, StoredOutboxOp::Delete);
+
+        assert_eq!(handle.outbox(1).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn the_bridge_rejects_an_empty_outbox_path() {
+        let handle = IndexHandle::open_memory();
+        assert!(handle
+            .push_outbox(StoredOutboxOp::Rename, String::new())
+            .is_err());
+        assert_eq!(handle.outbox_count().unwrap(), 0);
     }
 
     #[test]
