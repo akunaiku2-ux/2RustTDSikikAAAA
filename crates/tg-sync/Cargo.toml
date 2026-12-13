@@ -10,3 +10,4 @@ publish = false
 workspace = true
 
 [dependencies]
+tg-store = { path = "../tg-store" }

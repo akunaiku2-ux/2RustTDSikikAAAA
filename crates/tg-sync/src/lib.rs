@@ -8,6 +8,8 @@
 
 use std::collections::BTreeMap;
 
+pub mod outbox;
+
 /// A path relative to the synced folder, `/`-separated.
 pub type Path = String;
 

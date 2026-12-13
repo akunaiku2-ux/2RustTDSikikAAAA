@@ -1282,6 +1282,9 @@ dependencies = [
 [[package]]
 name = "tg-sync"
 version = "0.1.0"
+dependencies = [
+ "tg-store",
+]
 
 [[package]]
 name = "tg-telegram"

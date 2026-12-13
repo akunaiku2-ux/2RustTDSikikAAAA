@@ -158,6 +158,17 @@ impl OutboxOp {
         }
     }
 
+    /// Execution order within one creation second (`docs/SYNC_SPEC.md` §4):
+    /// folders before files, uploads before renames, deletes last.
+    pub const fn rank(self) -> u8 {
+        match self {
+            Self::Mkdir => 0,
+            Self::Upload => 1,
+            Self::Rename => 2,
+            Self::Delete => 3,
+        }
+    }
+
     /// Reads a stored text.
     ///
     /// # Errors
@@ -587,7 +598,12 @@ impl Store {
     pub fn outbox(&self, limit: i64) -> Result<Vec<OutboxEntry>, StoreError> {
         let mut stmt = self.conn.prepare(
             "SELECT id, op, path, attempts, last_error, created_at, not_before
-             FROM outbox ORDER BY created_at, id LIMIT ?1",
+             FROM outbox
+             ORDER BY created_at,
+                      CASE op WHEN 'mkdir' THEN 0 WHEN 'upload' THEN 1
+                               WHEN 'rename' THEN 2 ELSE 3 END,
+                      id
+             LIMIT ?1",
         )?;
         let mut rows = stmt.query(params![limit])?;
         let mut entries = Vec::new();
@@ -606,7 +622,11 @@ impl Store {
         let mut stmt = self.conn.prepare(
             "SELECT id, op, path, attempts, last_error, created_at, not_before
              FROM outbox WHERE not_before IS NULL OR not_before <= ?1
-             ORDER BY created_at, id LIMIT ?2",
+             ORDER BY created_at,
+                      CASE op WHEN 'mkdir' THEN 0 WHEN 'upload' THEN 1
+                               WHEN 'rename' THEN 2 ELSE 3 END,
+                      id
+             LIMIT ?2",
         )?;
         let mut rows = stmt.query(params![now, limit])?;
         let mut entries = Vec::new();
@@ -1305,6 +1325,44 @@ mod tests {
             assert_eq!(OutboxOp::parse(op.as_str()).unwrap(), op);
         }
         assert!(OutboxOp::parse("nope").is_err());
+    }
+
+    #[test]
+    fn same_second_entries_are_ordered_folders_then_uploads_then_renames_then_deletes() {
+        let store = Store::open_in_memory().unwrap();
+        // One creation second, pushed in the opposite of the execution order.
+        for (op, path) in [
+            ("delete", "gone.bin"),
+            ("rename", "new.bin"),
+            ("upload", "clip.mp4"),
+            ("mkdir", "folder"),
+        ] {
+            store
+                .conn
+                .execute(
+                    "INSERT INTO outbox (op, path, attempts, created_at)
+                     VALUES (?1, ?2, 0, 7)",
+                    params![op, path],
+                )
+                .unwrap();
+        }
+        let ops: Vec<OutboxOp> = store
+            .due_outbox(7, 10)
+            .unwrap()
+            .iter()
+            .map(|entry| entry.op)
+            .collect();
+        assert_eq!(
+            ops,
+            vec![
+                OutboxOp::Mkdir,
+                OutboxOp::Upload,
+                OutboxOp::Rename,
+                OutboxOp::Delete,
+            ]
+        );
+        assert_eq!(OutboxOp::Mkdir.rank(), 0);
+        assert_eq!(OutboxOp::Delete.rank(), 3);
     }
 
     #[test]
