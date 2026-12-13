@@ -252,8 +252,8 @@ impl<W: Write> Sealer<W> {
         debug_assert_eq!(header.len(), HEADER_LEN);
         sink.write_all(&header)?;
 
-        let cipher =
-            XChaCha20Poly1305::new_from_slice(key.as_slice()).map_err(|_| CryptoError::KeyLength)?;
+        let cipher = XChaCha20Poly1305::new_from_slice(key.as_slice())
+            .map_err(|_| CryptoError::KeyLength)?;
         Ok(Self {
             sink,
             cipher,
