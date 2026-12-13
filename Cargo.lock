@@ -823,6 +823,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "tg-chunk"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "sha2",
+ "tg-core-types",
+]
+
+[[package]]
 name = "tg-core-keys"
 version = "0.1.0"
 dependencies = [
@@ -853,6 +863,7 @@ dependencies = [
 name = "tg-ffi"
 version = "0.1.0"
 dependencies = [
+ "tg-chunk",
  "tg-core-keys",
  "tg-core-types",
  "uniffi",
