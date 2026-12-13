@@ -17,7 +17,9 @@
 
 #![forbid(unsafe_code)]
 
+use std::collections::HashMap;
 use std::net::SocketAddr;
+use std::path::Path;
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -26,7 +28,8 @@ use axum::http::{header, HeaderMap, HeaderValue, Method, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
-use tg_chunk::Manifest;
+use tg_chunk::{Manifest, PartEntry, MANIFEST_VERSION};
+use tg_crypto::ChunkReader;
 use tg_stream::{plan_response, ChunkRead, STATUS_RANGE_NOT_SATISFIABLE};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
@@ -81,6 +84,110 @@ pub trait Content: Send + Sync + 'static {
         part_index: u32,
         chunk_index: u32,
     ) -> Result<Vec<u8>, ServerError>;
+}
+
+/// One local envelope file registered under an id.
+struct Entry {
+    reader: ChunkReader,
+    manifest: Manifest,
+}
+
+/// Serves envelopes that already sit on the device.
+///
+/// This is the local counterpart of the Telegram-backed source: the player can
+/// stream a downloaded file without a network round trip. Each file is one
+/// part, because it is not waiting to be uploaded; the manifest exists so
+/// `tg-stream` can plan ranges.
+pub struct FileContent {
+    entries: HashMap<String, Entry>,
+}
+
+impl FileContent {
+    /// An empty source.
+    pub fn new() -> Self {
+        Self {
+            entries: HashMap::new(),
+        }
+    }
+
+    /// Registers an envelope file.
+    ///
+    /// `sha256` is the plaintext digest the caller recorded for the file; the
+    /// header supplies the size and chunk geometry.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ServerError::Content`] when the file cannot be opened or its
+    /// header does not authenticate.
+    pub fn add(
+        &mut self,
+        id: &str,
+        path: &Path,
+        key: &tg_crypto::Key,
+        name: &str,
+        sha256: &str,
+    ) -> Result<(), ServerError> {
+        let reader = ChunkReader::open(path, key)
+            .map_err(|error| ServerError::Content(error.to_string()))?;
+        let size = reader.plaintext_len();
+        let manifest = Manifest {
+            version: MANIFEST_VERSION,
+            name: name.to_owned(),
+            size,
+            part_size: size.max(1),
+            sha256: sha256.to_owned(),
+            parts: vec![PartEntry {
+                index: 0,
+                size,
+                sha256: sha256.to_owned(),
+            }],
+        };
+        self.entries.insert(id.to_owned(), Entry { reader, manifest });
+        Ok(())
+    }
+
+    /// Number of registered files.
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+
+    /// Whether no file is registered.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+}
+
+impl Default for FileContent {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl Content for FileContent {
+    fn manifest(&self, id: &str) -> Result<Manifest, ServerError> {
+        self.entries
+            .get(id)
+            .map(|entry| entry.manifest.clone())
+            .ok_or_else(|| ServerError::UnknownFile(id.to_owned()))
+    }
+
+    fn chunk(
+        &self,
+        id: &str,
+        read_start: u64,
+        read_end: u64,
+        _part_index: u32,
+        _chunk_index: u32,
+    ) -> Result<Vec<u8>, ServerError> {
+        let entry = self
+            .entries
+            .get(id)
+            .ok_or_else(|| ServerError::UnknownFile(id.to_owned()))?;
+        entry
+            .reader
+            .read_range(read_start, read_end)
+            .map_err(|error| ServerError::Content(error.to_string()))
+    }
 }
 
 /// Server configuration.
@@ -701,5 +808,149 @@ mod tests {
             .position(|window| window == b"\r\n\r\n")
             .expect("header terminator");
         raw[split + 4..].to_vec()
+    }
+
+    fn temp_envelope(name: &str) -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let index = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let mut path = std::env::temp_dir();
+        path.push(format!(
+            "tg-server-{}-{name}-{index}.env",
+            std::process::id()
+        ));
+        path
+    }
+
+    fn sealed_file(plaintext: &[u8], chunk_size: u32) -> (std::path::PathBuf, tg_crypto::Key, String) {
+        let key = tg_crypto::Key::generate();
+        let sealed = tg_crypto::seal_with_chunk_size(plaintext, &key, chunk_size).unwrap();
+        let path = temp_envelope("serve");
+        std::fs::write(&path, sealed).unwrap();
+        let sha256 = tg_chunk::sha256_hex(plaintext);
+        (path, key, sha256)
+    }
+
+    #[tokio::test]
+    async fn file_content_streams_a_range_over_a_socket() {
+        let data: Vec<u8> = (0..1_000u32).map(|index| (index % 251) as u8).collect();
+        let (path, key, sha256) = sealed_file(&data, 64);
+        let mut content = FileContent::new();
+        content
+            .add("local-1", &path, &key, "local.bin", &sha256)
+            .unwrap();
+        assert_eq!(content.len(), 1);
+        assert!(!content.is_empty());
+
+        let server = Server::new(content, Config::loopback(TOKEN));
+        let listener = server.bind().await.expect("bind");
+        let addr = listener.local_addr().expect("addr");
+        let router = server.router();
+        tokio::spawn(async move {
+            axum::serve(listener, router).await.expect("serve");
+        });
+
+        assert_eq!(reqwest_get(addr, TOKEN, None).await, data);
+        assert_eq!(
+            reqwest_get(addr, TOKEN, Some("bytes=100-199")).await,
+            data[100..200]
+        );
+        assert_eq!(
+            reqwest_get(addr, TOKEN, Some("bytes=-50")).await,
+            data[950..1_000]
+        );
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[tokio::test]
+    async fn file_content_reports_an_unknown_id() {
+        let server = Server::new(FileContent::new(), Config::loopback(TOKEN));
+        let response = server
+            .router()
+            .oneshot(get_request("/files/nope", TOKEN, None))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::NOT_FOUND);
+    }
+
+    #[test]
+    fn file_content_builds_a_single_part_manifest() {
+        let data = vec![7u8; 500];
+        let (path, key, sha256) = sealed_file(&data, 64);
+        let mut content = FileContent::new();
+        content
+            .add("local-1", &path, &key, "local.bin", &sha256)
+            .unwrap();
+
+        let manifest = content.manifest("local-1").unwrap();
+        assert_eq!(manifest.size, 500);
+        assert_eq!(manifest.parts.len(), 1);
+        assert_eq!(manifest.parts[0].size, 500);
+        assert_eq!(manifest.sha256, sha256);
+        assert!(manifest.verify().is_ok());
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn file_content_reads_one_chunk_directly() {
+        let data: Vec<u8> = (0..300u32).map(|index| (index % 251) as u8).collect();
+        let (path, key, sha256) = sealed_file(&data, 64);
+        let mut content = FileContent::new();
+        content
+            .add("local-1", &path, &key, "local.bin", &sha256)
+            .unwrap();
+
+        assert_eq!(content.chunk("local-1", 0, 64, 0, 0).unwrap(), data[0..64]);
+        assert_eq!(
+            content.chunk("local-1", 64, 128, 0, 1).unwrap(),
+            data[64..128]
+        );
+        assert_eq!(
+            content.chunk("local-1", 256, 300, 0, 4).unwrap(),
+            data[256..300]
+        );
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn file_content_rejects_a_wrong_key() {
+        let data = vec![1u8; 128];
+        let (path, key, sha256) = sealed_file(&data, 64);
+        let other = tg_crypto::Key::generate();
+        let mut content = FileContent::new();
+        content
+            .add("local-1", &path, &other, "local.bin", &sha256)
+            .unwrap();
+
+        assert!(matches!(
+            content.chunk("local-1", 0, 64, 0, 0),
+            Err(ServerError::Content(_))
+        ));
+        // The real key reads it.
+        let mut content = FileContent::new();
+        content
+            .add("local-1", &path, &key, "local.bin", &sha256)
+            .unwrap();
+        assert_eq!(content.chunk("local-1", 0, 64, 0, 0).unwrap(), data[0..64]);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn file_content_rejects_a_bad_envelope() {
+        let path = temp_envelope("bad");
+        std::fs::write(&path, b"not an envelope").unwrap();
+        let key = tg_crypto::Key::generate();
+        let mut content = FileContent::new();
+        assert!(matches!(
+            content.add("local-1", &path, &key, "local.bin", &"a".repeat(64)),
+            Err(ServerError::Content(_))
+        ));
+        assert!(content.is_empty());
+
+        let _ = std::fs::remove_file(path);
     }
 }

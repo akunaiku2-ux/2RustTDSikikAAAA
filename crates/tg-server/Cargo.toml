@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 axum = "0.8.9"
 tg-chunk = { path = "../tg-chunk", version = "0.1.0" }
+tg-crypto = { path = "../tg-crypto", version = "0.1.0" }
 tg-stream = { path = "../tg-stream", version = "0.1.0" }
 thiserror = "2.0.21"
 tokio = { version = "1.54.2", features = ["net", "rt", "sync"] }
