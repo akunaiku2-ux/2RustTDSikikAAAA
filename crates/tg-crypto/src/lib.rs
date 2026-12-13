@@ -26,6 +26,10 @@ use chacha20poly1305::aead::{Aead, KeyInit, Payload};
 use chacha20poly1305::{XChaCha20Poly1305, XNonce};
 use rand::RngCore;
 use sha2::{Digest, Sha256};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
+use std::path::Path;
+use std::sync::Mutex;
 use zeroize::Zeroizing;
 
 /// Magic bytes at the start of every envelope.
@@ -46,6 +50,8 @@ pub const NONCE_PREFIX_LEN: usize = 16;
 pub const HEADER_LEN: usize = 86;
 
 const CHUNK_AAD_DOMAIN: &[u8] = b"tgcloud:chunk-v1";
+/// AEAD tag overhead appended to every chunk record.
+const TAG_LEN: usize = 16;
 
 /// A 32-byte key that clears itself when dropped.
 #[derive(Clone)]
@@ -93,6 +99,15 @@ pub enum CryptoError {
     BadChunkSize,
     /// A chunk index is beyond the declared length.
     ChunkOutOfRange,
+    /// An I/O operation on the envelope file failed.
+    #[error("io error: {0}")]
+    Io(String),
+}
+
+impl From<std::io::Error> for CryptoError {
+    fn from(error: std::io::Error) -> Self {
+        Self::Io(error.to_string())
+    }
 }
 
 impl std::fmt::Display for CryptoError {
@@ -108,6 +123,7 @@ impl std::fmt::Display for CryptoError {
             Self::KeyLength => write!(f, "key must be 32 bytes"),
             Self::BadChunkSize => write!(f, "invalid chunk size"),
             Self::ChunkOutOfRange => write!(f, "chunk index out of range"),
+            Self::Io(error) => write!(f, "io error: {error}"),
         }
     }
 }
@@ -189,7 +205,7 @@ pub fn open(envelope: &[u8], key: &Key) -> Result<Vec<u8>, CryptoError> {
         let remaining_plain = header.plaintext_len - out.len() as u64;
         let this_plain = remaining_plain.min(header.chunk_size as u64) as usize;
         // AEAD overhead is 16 bytes.
-        let record_len = this_plain + 16;
+        let record_len = this_plain + TAG_LEN;
         if offset + record_len > body.len() {
             return Err(CryptoError::Truncated);
         }
@@ -232,7 +248,7 @@ pub fn open_chunk(envelope: &[u8], key: &Key, index: u64) -> Result<Vec<u8>, Cry
             return Err(CryptoError::ChunkOutOfRange);
         }
         let this_plain = remaining_plain.min(chunk_size as u64) as usize;
-        let record_len = this_plain + 16;
+        let record_len = this_plain + TAG_LEN;
         if offset + record_len > body.len() {
             return Err(CryptoError::Truncated);
         }
@@ -317,6 +333,153 @@ fn parse_header(envelope: &[u8]) -> Result<Header, CryptoError> {
         plaintext_len,
         nonce_prefix,
     })
+}
+
+/// Random access into an envelope file.
+///
+/// [`ChunkReader::open`] reads and authenticates the header once;
+/// [`ChunkReader::read_chunk`] then seeks to a single record and decrypts
+/// exactly that chunk, so seeking never decrypts the whole file. The file sits
+/// behind a mutex because the read methods take `&self`, which is what a
+/// shared streaming source needs.
+pub struct ChunkReader {
+    file: Mutex<File>,
+    key: Key,
+    header: Header,
+}
+
+impl ChunkReader {
+    /// Opens an envelope file and verifies its header.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::Truncated`] when the file is shorter than the
+    /// header, [`CryptoError::HeaderMacMismatch`] when the header was altered,
+    /// and [`CryptoError::Io`] when the file cannot be read.
+    pub fn open(path: &Path, key: &Key) -> Result<Self, CryptoError> {
+        let mut file = File::open(path)?;
+        let mut header = vec![0u8; HEADER_LEN];
+        file.read_exact(&mut header)?;
+        let header = verify_header(&header)?;
+        Ok(Self {
+            file: Mutex::new(file),
+            key: key.clone(),
+            header,
+        })
+    }
+
+    /// The authenticated header.
+    pub const fn header(&self) -> &Header {
+        &self.header
+    }
+
+    /// Total plaintext length.
+    pub const fn plaintext_len(&self) -> u64 {
+        self.header.plaintext_len
+    }
+
+    /// Bytes per chunk.
+    pub const fn chunk_size(&self) -> u64 {
+        self.header.chunk_size as u64
+    }
+
+    /// Number of chunk records.
+    pub fn chunk_count(&self) -> u64 {
+        self.header.plaintext_len.div_ceil(self.chunk_size())
+    }
+
+    /// The chunk index that holds `offset`.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::ChunkOutOfRange`] at or past the end.
+    pub fn chunk_index_at(&self, offset: u64) -> Result<u64, CryptoError> {
+        if offset >= self.header.plaintext_len {
+            return Err(CryptoError::ChunkOutOfRange);
+        }
+        Ok(offset / self.chunk_size())
+    }
+
+    /// The plaintext byte range a chunk covers.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::ChunkOutOfRange`] for an index past the last
+    /// chunk.
+    pub fn chunk_range(&self, index: u64) -> Result<(u64, u64), CryptoError> {
+        let start = index
+            .checked_mul(self.chunk_size())
+            .ok_or(CryptoError::ChunkOutOfRange)?;
+        if start >= self.header.plaintext_len {
+            return Err(CryptoError::ChunkOutOfRange);
+        }
+        let end = start
+            .saturating_add(self.chunk_size())
+            .min(self.header.plaintext_len);
+        Ok((start, end))
+    }
+
+    /// Decrypts exactly one chunk.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::ChunkOutOfRange`] for an index past the last
+    /// chunk, [`CryptoError::Truncated`] when the record is incomplete, and
+    /// [`CryptoError::ChunkMacMismatch`] when the key is wrong.
+    pub fn read_chunk(&self, index: u64) -> Result<Vec<u8>, CryptoError> {
+        let (start, end) = self.chunk_range(index)?;
+        self.read_record(index, end - start)
+    }
+
+    /// Reads a plaintext range, decrypting only the chunks it touches.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`CryptoError::ChunkOutOfRange`] when the range is reversed or
+    /// runs past the end of the file.
+    pub fn read_range(&self, start: u64, end: u64) -> Result<Vec<u8>, CryptoError> {
+        if start > end || end > self.header.plaintext_len {
+            return Err(CryptoError::ChunkOutOfRange);
+        }
+        let mut out = Vec::with_capacity((end - start) as usize);
+        let mut offset = start;
+        while offset < end {
+            let index = offset / self.chunk_size();
+            let (chunk_start, chunk_end) = self.chunk_range(index)?;
+            let plain = self.read_record(index, chunk_end - chunk_start)?;
+            let from = (offset - chunk_start) as usize;
+            let to = (end.min(chunk_end) - chunk_start) as usize;
+            out.extend_from_slice(&plain[from..to]);
+            offset = chunk_end;
+        }
+        Ok(out)
+    }
+
+    fn read_record(&self, index: u64, plain_len: u64) -> Result<Vec<u8>, CryptoError> {
+        let record_len = plain_len as usize + TAG_LEN;
+        // Every record before the last holds exactly `chunk_size` bytes of
+        // plaintext, so the record offset is a closed-form product.
+        let file_offset = HEADER_LEN as u64 + index * (self.chunk_size() + TAG_LEN as u64);
+        let mut record = vec![0u8; record_len];
+        {
+            let mut file = self.file.lock().expect("envelope file lock");
+            file.seek(SeekFrom::Start(file_offset))?;
+            file.read_exact(&mut record)?;
+        }
+        let cipher = XChaCha20Poly1305::new_from_slice(self.key.as_slice())
+            .map_err(|_| CryptoError::KeyLength)?;
+        let nonce = chunk_nonce(&self.header.nonce_prefix, index);
+        let aad = chunk_aad(self.header.format_version, &self.header.file_uuid, index);
+        cipher
+            .decrypt(
+                &XNonce::try_from(nonce.as_slice()).map_err(|_| CryptoError::KeyLength)?,
+                Payload {
+                    msg: &record,
+                    aad: &aad,
+                },
+            )
+            .map_err(|_| CryptoError::ChunkMacMismatch)
+    }
 }
 
 /// 24-byte nonce: 16-byte prefix plus the chunk index, little endian.
@@ -482,5 +645,215 @@ mod tests {
         let data = vec![0u8; 4096];
         let sealed = seal(&data, &key).unwrap();
         assert_ne!(sealed[HEADER_LEN..], data[..]);
+    }
+
+    fn temp_envelope(name: &str) -> std::path::PathBuf {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static COUNTER: AtomicU32 = AtomicU32::new(0);
+        let index = COUNTER.fetch_add(1, Ordering::Relaxed);
+        let mut path = std::env::temp_dir();
+        path.push(format!("tg-crypto-{}-{name}-{index}.env", std::process::id()));
+        path
+    }
+
+    fn write_envelope(name: &str, plaintext: &[u8], chunk_size: u32) -> (std::path::PathBuf, Key) {
+        let key = Key::generate();
+        let sealed = seal_with_chunk_size(plaintext, &key, chunk_size).unwrap();
+        let path = temp_envelope(name);
+        std::fs::write(&path, sealed).unwrap();
+        (path, key)
+    }
+
+    fn sample(len: usize) -> Vec<u8> {
+        (0..len).map(|index| (index % 251) as u8).collect()
+    }
+
+    #[test]
+    fn a_chunk_reader_reads_one_chunk_at_a_time() {
+        let data = sample(20);
+        let (path, key) = write_envelope("chunks", &data, 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.plaintext_len(), 20);
+        assert_eq!(reader.chunk_size(), 8);
+        assert_eq!(reader.chunk_count(), 3);
+        assert_eq!(reader.chunk_range(0).unwrap(), (0, 8));
+        assert_eq!(reader.chunk_range(1).unwrap(), (8, 16));
+        assert_eq!(reader.chunk_range(2).unwrap(), (16, 20));
+
+        assert_eq!(reader.read_chunk(0).unwrap(), data[0..8]);
+        assert_eq!(reader.read_chunk(1).unwrap(), data[8..16]);
+        assert_eq!(reader.read_chunk(2).unwrap(), data[16..20]);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn read_range_only_touches_the_chunks_it_spans() {
+        let data = sample(20);
+        let (path, key) = write_envelope("range", &data, 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.read_range(0, 20).unwrap(), data);
+        assert_eq!(reader.read_range(3, 15).unwrap(), data[3..15]);
+        assert_eq!(reader.read_range(7, 9).unwrap(), data[7..9]);
+        assert_eq!(reader.read_range(8, 8).unwrap(), Vec::<u8>::new());
+        assert_eq!(reader.read_range(16, 20).unwrap(), data[16..20]);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn chunk_index_at_maps_an_offset_to_its_chunk() {
+        let data = sample(20);
+        let (path, key) = write_envelope("index", &data, 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.chunk_index_at(0).unwrap(), 0);
+        assert_eq!(reader.chunk_index_at(7).unwrap(), 0);
+        assert_eq!(reader.chunk_index_at(8).unwrap(), 1);
+        assert_eq!(reader.chunk_index_at(19).unwrap(), 2);
+        assert!(matches!(
+            reader.chunk_index_at(20),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_wrong_key_fails_the_chunk_mac() {
+        let data = sample(20);
+        let (path, key) = write_envelope("wrong-key", &data, 8);
+        let other = Key::generate();
+        let reader = ChunkReader::open(&path, &other).unwrap();
+
+        assert!(matches!(
+            reader.read_chunk(0),
+            Err(CryptoError::ChunkMacMismatch)
+        ));
+        assert!(matches!(
+            reader.read_range(0, 20),
+            Err(CryptoError::ChunkMacMismatch)
+        ));
+
+        // The real key still reads the same file.
+        let reader = ChunkReader::open(&path, &key).unwrap();
+        assert_eq!(reader.read_chunk(0).unwrap(), data[0..8]);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn an_out_of_range_chunk_is_rejected() {
+        let data = sample(20);
+        let (path, key) = write_envelope("out-of-range", &data, 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert!(matches!(
+            reader.read_chunk(3),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+        assert!(matches!(
+            reader.chunk_range(3),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+        assert!(matches!(
+            reader.read_range(20, 21),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+        assert!(matches!(
+            reader.read_range(9, 8),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_truncated_record_is_rejected() {
+        let data = sample(20);
+        let (path, key) = write_envelope("truncated", &data, 8);
+        // Keep the header and the first record, drop the rest.
+        let sealed = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &sealed[..HEADER_LEN + 8 + TAG_LEN]).unwrap();
+
+        let reader = ChunkReader::open(&path, &key).unwrap();
+        assert_eq!(reader.read_chunk(0).unwrap(), data[0..8]);
+        assert!(matches!(
+            reader.read_chunk(1),
+            Err(CryptoError::Io(_))
+        ));
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_file_shorter_than_the_header_is_rejected() {
+        let path = temp_envelope("short");
+        std::fs::write(&path, b"TGCLD1").unwrap();
+        let key = Key::generate();
+        assert!(matches!(
+            ChunkReader::open(&path, &key),
+            Err(CryptoError::Truncated)
+        ));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn an_altered_header_fails_authentication() {
+        let data = sample(20);
+        let (path, key) = write_envelope("tampered", &data, 8);
+        let mut sealed = std::fs::read(&path).unwrap();
+        // Flip a byte inside the file uuid, which the header MAC covers.
+        sealed[10] ^= 0x01;
+        std::fs::write(&path, sealed).unwrap();
+
+        assert!(matches!(
+            ChunkReader::open(&path, &key),
+            Err(CryptoError::HeaderMacMismatch)
+        ));
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn an_empty_file_has_no_chunks() {
+        let (path, key) = write_envelope("empty", &[], 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.plaintext_len(), 0);
+        assert_eq!(reader.chunk_count(), 0);
+        assert_eq!(reader.read_range(0, 0).unwrap(), Vec::<u8>::new());
+        assert!(matches!(
+            reader.read_chunk(0),
+            Err(CryptoError::ChunkOutOfRange)
+        ));
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn a_single_chunk_file_round_trips() {
+        let data = sample(1024);
+        let (path, key) = write_envelope("single", &data, 4096);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.chunk_count(), 1);
+        assert_eq!(reader.read_chunk(0).unwrap(), data);
+
+        let _ = std::fs::remove_file(path);
+    }
+
+    #[test]
+    fn the_header_is_exposed_after_open() {
+        let data = sample(20);
+        let (path, key) = write_envelope("header", &data, 8);
+        let reader = ChunkReader::open(&path, &key).unwrap();
+
+        assert_eq!(reader.header().plaintext_len, 20);
+        assert_eq!(reader.header().chunk_size, 8);
+        assert_eq!(reader.header().format_version, FORMAT_VERSION);
+
+        let _ = std::fs::remove_file(path);
     }
 }
