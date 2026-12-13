@@ -30,6 +30,7 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `FormatTest` | 5 | byte formatting at B/KB/MB/GB/TB/PB boundaries |
 | `DriveUiStateTest` | 4 | domain→UI mapping, display ordering (failed first, then largest, then name), case-insensitive name order, initial state |
 | `StoredFileMapperTest` | 5 | row→domain mapping, every stored sync state, undecryptable name falls back to the row id, empty name falls back, name column passed to the decryptor |
+| `ProfilerTest` | 7 | section order, unstarted section ignored, reset, `timed` return value, section ended on throw, null profiler, restarting a section |
 
 Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
@@ -46,7 +47,7 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
   [BELUM DIVERIFIKASI DI PERANGKAT]; only the pure state mapping is unit-tested.
 - `KeyStoreVault` is not unit-tested: the Keystore needs a device or
   emulator [BELUM DIVERIFIKASI DI PERANGKAT]. The vault/bridge seam is
-  covered by `StoredFileMapperTest`.
+  covered by `StoredFileMapperTest`, and the refresh timings by `ProfilerTest`.
 - No multi-bot pool with real connections (only the pure policy is tested).
 - The `tg-index` reconciler is tested against hand-built snapshots; joining it
   to a real channel scan (F7) is [BELUM DIVERIFIKASI DI PERANGKAT].
@@ -55,7 +56,8 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 - Run `49098705092` (commit `594187fdefcda8493de6bb8fa68b30e787e6c12f`),
   conclusion `success`: **213 Rust tests** plus Kotlin `FormatTest` 5/5,
-  `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, lint BUILD SUCCESSFUL.
+  `DriveUiStateTest` 4/4, `StoredFileMapperTest` 5/5, `ProfilerTest` 7/7, lint
+  BUILD SUCCESSFUL.
   APK 17,137,405 B, arm64-v8a only, `libtg_ffi.so` 3,253,376 B, zipalign OK,
   apksigner v2 Verifies. Log: `reports/49098705092.md`.
 - Earlier green run `49090487274` (commit `24b23ab`), conclusion `success`:

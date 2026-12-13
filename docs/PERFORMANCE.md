@@ -26,6 +26,16 @@ The 10.56 s is dominated by the multi-chunk test allocating ~24 MiB and by
 release-mode-vs-debug-mode absence: tests run in debug, so this is an upper bound
 on per-chunk cost, not a throughput figure.
 
+## Device measurements (F5)
+
+The app records them itself: `StoreDriveRepository` times the vault unwrap,
+the index open + row list and the per-row name decryption, and logs one line
+per refresh under the `TGCloudMetrics` logcat tag. Read it with
+`adb logcat -s TGCloudMetrics:I` after a refresh; the procedure and the
+expected sections are in `docs/DEVICE_TEST_PLAN.md`.
+
+Numbers: [BELUM DIVERIFIKASI DI PERANGKAT].
+
 ## Planned (not yet measured)
 
 - Part size 1.9 GB, MTProto chunk 512 KiB → ~3,710 chunks per part.
