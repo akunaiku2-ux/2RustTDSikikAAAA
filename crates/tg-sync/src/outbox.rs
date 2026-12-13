@@ -141,10 +141,7 @@ mod tests {
         snap.remote
             .insert("folder/clip.mp4".to_owned(), side("h-remote", 10));
         let plan = plan(&snap, &Policy::default()).unwrap();
-        assert_eq!(
-            plan.status.get("folder/clip.mp4"),
-            Some(&Status::Conflict)
-        );
+        assert_eq!(plan.status.get("folder/clip.mp4"), Some(&Status::Conflict));
         assert_eq!(queue_plan(&store, &plan).unwrap(), 0);
         assert_eq!(store.outbox_count().unwrap(), 0);
     }
