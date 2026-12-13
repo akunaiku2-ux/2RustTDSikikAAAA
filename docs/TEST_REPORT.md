@@ -16,23 +16,24 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49068922421
-- Run ID: `49068922421`
-- Commit: `f427d129859b33c42fe53b06ac13a2bedaf76aca`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49072796394
+- Run ID: `49072796394`
+- Commit: `6fa30d284344017a13673610e14e99ffcd0b0dad`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify)
 
 ## Rust results
 
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
-| `tg-core-keys` | 14 | ok | 14.82 s |
+| `tg-chunk` | 22 | ok | 0.00 s |
+| `tg-core-keys` | 14 | ok | 10.79 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
 | `tg-crypto` | 16 | ok | 14.18 s |
 | `tg-pool` | 8 | ok | 0.00 s |
 | `tg-sync` | 13 | ok | 0.00 s |
 | `tg-ffi` | 0 | ok | — |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **66** | | |
+| **total** | **88** | | |
 
 ## Kotlin results
 
@@ -69,6 +70,10 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `49066590853` | `Zeroizing` deref in `as_slice`; `[u8]::as_slice` unstable | `self.0.as_slice()`; pass `&[u8]` to `Payload::msg` |
 | `49066859078` | `Result<DerivedKey,_>` not `Debug`/`PartialEq` in tests | redacted `Debug`; assert on `.err()` |
 | `49067560043` | wrap cipher used a 12-byte nonce with XChaCha20-Poly1305 | `NONCE_LEN = 24`, `WRAP_HEADER_LEN = 2 + NONCE_LEN` |
+| `49069869124`/`49070204082` | `plan_parts`/`plan_chunks` built `u32` indices from `u64` counters | checked `u32::try_from`, `ChunkError::TooManyParts`/`TooManyChunks` |
+| `49070776515` | clippy `assert_eq!` on a bool | `assert!(!...)` |
+| `49071379757` | test expectations hard-coded tiny chunk counts | compute `MAX_PART.div_ceil(MTPROTO_CHUNK_SIZE)` |
+| `49072027983` | `android-debug` failed to resolve the Kotlin compose plugin marker (transient) | Gradle steps retry up to 3× |
 
 ## Not tested
 

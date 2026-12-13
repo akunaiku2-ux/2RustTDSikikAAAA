@@ -70,14 +70,28 @@ All four F2 spikes are now implemented and green. F2 is complete.
   `planned_part_size()` so the UI never hard-codes core parameters
 - Rust tests total 66; Kotlin JVM tests 4
 - Argon2id cost 64 MiB / t=3 / p=1 measured at ~1 s per derivation on the CI
-  runner (`tg-core-keys` suite 14.82 s) — recorded in `docs/PERFORMANCE.md`
+  runner (`tg-core-keys` suite 10.79 s) — recorded in `docs/PERFORMANCE.md`
+
+**F3: chunk/manifest crate DONE.**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49072796394
+- Run ID: `49072796394`, commit `6fa30d284344017a13673610e14e99ffcd0b0dad`
+- Conclusion: `success` (all five jobs)
+- `crates/tg-chunk` — 22 tests: part planning (1.9 GB parts, contiguous ranges,
+  zero-byte file), 512 KiB MTProto chunk planning, SHA-256 hasher, and a
+  versioned JSON manifest with strict validation
+- `crates/tg-ffi` — adds `part_plan()` and `chunk_count_for()`
+- Rust tests total 88; Kotlin JVM tests 4; APK 14,579,543 B, arm64-v8a, signed v2
+- CI hardening: every Gradle invocation now retries twice on transient
+  dependency-resolution failures (run `49072027983` failed on a plugin-marker
+  fetch, `49072796394` green)
 
 ## Phase checklist
 
 - [x] F0 skeleton, CI, APK
 - [x] F1 REA of the five reference repositories (clean-room; licences recorded)
 - [x] F2 SP-1 bot pool, SP-2 sync planner, SP-3 HTTP ranges, SP-4 envelope
-- [ ] F3 core crates (key hierarchy done; chunk/store/transfer/stream next)
+- [ ] F3 core crates (key hierarchy + chunk/manifest done; store/transfer/stream next)
 - [ ] F4 UI
 - [ ] F5 device measurements
 - [ ] F6 performance
