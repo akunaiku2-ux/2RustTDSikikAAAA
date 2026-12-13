@@ -358,7 +358,13 @@ impl ChunkReader {
     pub fn open(path: &Path, key: &Key) -> Result<Self, CryptoError> {
         let mut file = File::open(path)?;
         let mut header = vec![0u8; HEADER_LEN];
-        file.read_exact(&mut header)?;
+        file.read_exact(&mut header).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::UnexpectedEof {
+                CryptoError::Truncated
+            } else {
+                CryptoError::Io(error.to_string())
+            }
+        })?;
         let header = verify_header(&header)?;
         Ok(Self {
             file: Mutex::new(file),
