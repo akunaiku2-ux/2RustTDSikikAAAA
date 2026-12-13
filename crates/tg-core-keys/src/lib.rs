@@ -98,6 +98,13 @@ impl std::error::Error for KeyError {}
 #[derive(Clone)]
 pub struct DerivedKey(Zeroizing<[u8; KEY_LEN]>);
 
+impl std::fmt::Debug for DerivedKey {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // Never print key material.
+        f.write_str("DerivedKey(<redacted>)")
+    }
+}
+
 impl DerivedKey {
     /// Wraps existing key bytes; rejects the wrong length.
     fn from_bytes(bytes: &[u8]) -> Result<Self, KeyError> {
@@ -346,7 +353,7 @@ mod tests {
         let file = random_file_key();
         let blob = wrap_key(&file, &content_key(&master()).unwrap()).unwrap();
         let other = content_key(&[0x33u8; KEY_LEN]).unwrap();
-        assert_eq!(unwrap_key(&blob, &other), Err(KeyError::Authentication));
+        assert_eq!(unwrap_key(&blob, &other).err(), Some(KeyError::Authentication));
     }
 
     #[test]
@@ -356,7 +363,7 @@ mod tests {
         let mut blob = wrap_key(&file, &content).unwrap();
         let last = blob.len() - 1;
         blob[last] ^= 0x01;
-        assert_eq!(unwrap_key(&blob, &content), Err(KeyError::Authentication));
+        assert_eq!(unwrap_key(&blob, &content).err(), Some(KeyError::Authentication));
     }
 
     #[test]
@@ -365,8 +372,8 @@ mod tests {
         let file = random_file_key();
         let blob = wrap_key(&file, &content).unwrap();
         assert_eq!(
-            unwrap_key(&blob[..WRAP_HEADER_LEN + 3], &content),
-            Err(KeyError::Truncated)
+            unwrap_key(&blob[..WRAP_HEADER_LEN + 3], &content).err(),
+            Some(KeyError::Truncated)
         );
     }
 
@@ -377,8 +384,8 @@ mod tests {
         let mut blob = wrap_key(&file, &content).unwrap();
         blob[0] = 99;
         assert_eq!(
-            unwrap_key(&blob, &content),
-            Err(KeyError::UnsupportedVersion(99))
+            unwrap_key(&blob, &content).err(),
+            Some(KeyError::UnsupportedVersion(99))
         );
     }
 
@@ -389,8 +396,8 @@ mod tests {
         let mut blob = wrap_key(&file, &content).unwrap();
         blob[1] = 99;
         assert_eq!(
-            unwrap_key(&blob, &content),
-            Err(KeyError::UnsupportedCipherSuite(99))
+            unwrap_key(&blob, &content).err(),
+            Some(KeyError::UnsupportedCipherSuite(99))
         );
     }
 
@@ -410,8 +417,8 @@ mod tests {
         let m = master();
         let blob = seal_backup(&m, b"right passphrase").unwrap();
         assert_eq!(
-            open_backup(&blob, b"wrong passphrase"),
-            Err(KeyError::Authentication)
+            open_backup(&blob, b"wrong passphrase").err(),
+            Some(KeyError::Authentication)
         );
     }
 
@@ -422,14 +429,14 @@ mod tests {
         let last = blob.len() - 1;
         blob[last] ^= 0x01;
         assert_eq!(
-            open_backup(&blob, b"passphrase"),
-            Err(KeyError::Authentication)
+            open_backup(&blob, b"passphrase").err(),
+            Some(KeyError::Authentication)
         );
     }
 
     #[test]
     fn backup_rejects_truncated_input() {
-        assert_eq!(open_backup(&[0u8; 4], b"p"), Err(KeyError::Truncated));
+        assert_eq!(open_backup(&[0u8; 4], b"p").err(), Some(KeyError::Truncated));
     }
 
     #[test]
