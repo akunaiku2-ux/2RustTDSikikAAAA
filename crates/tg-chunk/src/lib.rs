@@ -82,41 +82,54 @@ impl ChunkSpec {
 /// A zero-byte file still yields one empty part, because it still needs one
 /// Telegram document to exist. Every part except the last is exactly
 /// [`ByteSize::MAX_PART`] bytes.
-pub fn plan_parts(file_size: u64) -> Vec<PartSpec> {
+///
+/// # Errors
+///
+/// Returns [`ChunkError::TooManyParts`] if the file would need more than
+/// `u32::MAX + 1` parts (about 8 exabytes).
+pub fn plan_parts(file_size: u64) -> Result<Vec<PartSpec>, ChunkError> {
     if file_size == 0 {
-        return vec![PartSpec {
+        return Ok(vec![PartSpec {
             index: 0,
             start: 0,
             end: 0,
-        }];
+        }]);
     }
     let part_count = file_size.div_ceil(ByteSize::MAX_PART);
-    let mut parts = Vec::with_capacity(part_count as usize);
+    let mut parts = Vec::with_capacity(part_count.min(u32::MAX as u64 + 1) as usize);
     for index in 0..part_count {
-        let start = index * ByteSize::MAX_PART;
+        let index = u32::try_from(index).map_err(|_| ChunkError::TooManyParts(part_count))?;
+        let start = index as u64 * ByteSize::MAX_PART;
         let end = (start + ByteSize::MAX_PART).min(file_size);
         parts.push(PartSpec { index, start, end });
     }
-    parts
+    Ok(parts)
 }
 
 /// Plans the MTProto chunks inside one part.
 ///
 /// A zero-byte part yields one empty chunk, mirroring [`plan_parts`].
-pub fn plan_chunks(part: &PartSpec) -> Vec<ChunkSpec> {
+///
+/// # Errors
+///
+/// Returns [`ChunkError::TooManyChunks`] if the part would need more than
+/// `u32::MAX + 1` chunks (about 2 exabytes).
+pub fn plan_chunks(part: &PartSpec) -> Result<Vec<ChunkSpec>, ChunkError> {
     let size = part.size();
     if size == 0 {
-        return vec![ChunkSpec {
+        return Ok(vec![ChunkSpec {
             part_index: part.index,
             chunk_index: 0,
             start: part.start,
             end: part.start,
-        }];
+        }]);
     }
     let chunk_count = size.div_ceil(MTPROTO_CHUNK_SIZE);
-    let mut chunks = Vec::with_capacity(chunk_count as usize);
+    let mut chunks = Vec::with_capacity(chunk_count.min(u32::MAX as u64 + 1) as usize);
     for chunk_index in 0..chunk_count {
-        let start = part.start + chunk_index * MTPROTO_CHUNK_SIZE;
+        let chunk_index =
+            u32::try_from(chunk_index).map_err(|_| ChunkError::TooManyChunks(chunk_count))?;
+        let start = part.start + chunk_index as u64 * MTPROTO_CHUNK_SIZE;
         let end = (start + MTPROTO_CHUNK_SIZE).min(part.end);
         chunks.push(ChunkSpec {
             part_index: part.index,
@@ -125,15 +138,20 @@ pub fn plan_chunks(part: &PartSpec) -> Vec<ChunkSpec> {
             end,
         });
     }
-    chunks
+    Ok(chunks)
 }
 
 /// Plans every chunk of every part of a file, in upload order.
-pub fn plan_all_chunks(file_size: u64) -> Vec<ChunkSpec> {
-    plan_parts(file_size)
-        .iter()
-        .flat_map(plan_chunks)
-        .collect()
+///
+/// # Errors
+///
+/// Propagates [`plan_parts`] and [`plan_chunks`] errors.
+pub fn plan_all_chunks(file_size: u64) -> Result<Vec<ChunkSpec>, ChunkError> {
+    let mut out = Vec::new();
+    for part in plan_parts(file_size)? {
+        out.extend(plan_chunks(&part)?);
+    }
+    Ok(out)
 }
 
 /// Returns the part index that holds `offset`.
@@ -144,7 +162,7 @@ pub fn part_index_at(offset: u64, part_size: u64) -> Result<u32, ChunkError> {
     if part_size == 0 {
         return Err(ChunkError::BadPartSize);
     }
-    Ok(offset / part_size)
+    u32::try_from(offset / part_size).map_err(|_| ChunkError::TooManyParts(offset / part_size))
 }
 
 /// One part's recorded facts.
@@ -190,6 +208,10 @@ pub enum ChunkError {
     NameTooLong(usize),
     /// A part size of zero was given.
     BadPartSize,
+    /// The file would need more parts than a `u32` index can hold.
+    TooManyParts(u64),
+    /// A part would need more chunks than a `u32` index can hold.
+    TooManyChunks(u64),
     /// The declared part count does not match the sizes.
     PartCount {
         /// Number of parts implied by `size` and `part_size`.
@@ -236,6 +258,8 @@ impl std::fmt::Display for ChunkError {
             Self::EmptyName => write!(f, "manifest name is empty"),
             Self::NameTooLong(len) => write!(f, "manifest name is {len} bytes, max {MAX_NAME_LEN}"),
             Self::BadPartSize => write!(f, "part size must be non-zero"),
+            Self::TooManyParts(count) => write!(f, "file would need {count} parts"),
+            Self::TooManyChunks(count) => write!(f, "part would need {count} chunks"),
             Self::PartCount { expected, actual } => {
                 write!(f, "manifest declares {expected} parts but has {actual}")
             }
@@ -246,7 +270,10 @@ impl std::fmt::Display for ChunkError {
                 write!(f, "part {index} is {size} bytes, limit is {limit}")
             }
             Self::SizeMismatch { declared, actual } => {
-                write!(f, "manifest declares {declared} bytes but parts sum to {actual}")
+                write!(
+                    f,
+                    "manifest declares {declared} bytes but parts sum to {actual}"
+                )
             }
             Self::BadHash { index } => write!(f, "part {index} has a malformed SHA-256"),
             Self::Json(err) => write!(f, "manifest is not valid JSON: {err}"),
@@ -273,7 +300,7 @@ impl Manifest {
         if name.len() > MAX_NAME_LEN {
             return Err(ChunkError::NameTooLong(name.len()));
         }
-        let parts_spec = plan_parts(size);
+        let parts_spec = plan_parts(size)?;
         if parts_spec.len() != part_hashes.len() {
             return Err(ChunkError::PartCount {
                 expected: parts_spec.len() as u32,
@@ -385,6 +412,27 @@ impl Manifest {
         Ok(manifest)
     }
 
+    /// Plans the chunks for one of this manifest's parts.
+    ///
+    /// # Errors
+    ///
+    /// Propagates [`plan_chunks`] errors.
+    pub fn chunks_for_part(&self, index: u32) -> Result<Vec<ChunkSpec>, ChunkError> {
+        let part = self
+            .parts
+            .iter()
+            .find(|part| part.index == index)
+            .ok_or(ChunkError::PartIndex {
+                expected: index,
+                found: index + 1,
+            })?;
+        plan_chunks(&PartSpec {
+            index: part.index,
+            start: 0,
+            end: part.size,
+        })
+    }
+
     /// Total number of chunks across all parts.
     pub fn chunk_count(&self) -> u64 {
         self.parts
@@ -455,7 +503,7 @@ mod tests {
 
     #[test]
     fn zero_byte_file_is_one_empty_part() {
-        let parts = plan_parts(0);
+        let parts = plan_parts(0).unwrap();
         assert_eq!(parts.len(), 1);
         assert_eq!(parts[0].size(), 0);
         assert_eq!(parts[0].contains(0), false);
@@ -463,16 +511,23 @@ mod tests {
 
     #[test]
     fn small_file_is_one_full_part() {
-        let parts = plan_parts(1024);
+        let parts = plan_parts(1024).unwrap();
         assert_eq!(parts.len(), 1);
-        assert_eq!(parts[0], PartSpec { index: 0, start: 0, end: 1024 });
+        assert_eq!(
+            parts[0],
+            PartSpec {
+                index: 0,
+                start: 0,
+                end: 1024
+            }
+        );
         assert!(parts[0].contains(0));
         assert!(parts[0].contains(1023));
     }
 
     #[test]
     fn exact_multiple_has_no_short_last_part() {
-        let parts = plan_parts(ByteSize::MAX_PART * 2);
+        let parts = plan_parts(ByteSize::MAX_PART * 2).unwrap();
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[0].start, 0);
         assert_eq!(parts[0].end, ByteSize::MAX_PART);
@@ -483,7 +538,7 @@ mod tests {
 
     #[test]
     fn non_multiple_ends_with_a_short_part() {
-        let parts = plan_parts(ByteSize::MAX_PART + 1);
+        let parts = plan_parts(ByteSize::MAX_PART + 1).unwrap();
         assert_eq!(parts.len(), 2);
         assert_eq!(parts[1].size(), 1);
         assert_eq!(parts[1].start, ByteSize::MAX_PART);
@@ -492,7 +547,7 @@ mod tests {
     #[test]
     fn part_ranges_are_contiguous_and_ordered() {
         let size = ByteSize::MAX_PART * 3 + 7;
-        let parts = plan_parts(size);
+        let parts = plan_parts(size).unwrap();
         assert_eq!(parts.len(), 4);
         for (position, part) in parts.iter().enumerate() {
             assert_eq!(part.index as usize, position);
@@ -505,7 +560,12 @@ mod tests {
 
     #[test]
     fn zero_byte_part_is_one_empty_chunk() {
-        let chunks = plan_chunks(&PartSpec { index: 0, start: 0, end: 0 });
+        let chunks = plan_chunks(&PartSpec {
+            index: 0,
+            start: 0,
+            end: 0,
+        })
+        .unwrap();
         assert_eq!(chunks.len(), 1);
         assert_eq!(chunks[0].size(), 0);
         assert_eq!(chunks[0].part_index, 0);
@@ -514,8 +574,12 @@ mod tests {
 
     #[test]
     fn chunks_fill_a_part_and_keep_offsets() {
-        let part = PartSpec { index: 2, start: 5_000, end: 5_000 + MTPROTO_CHUNK_SIZE * 2 + 10 };
-        let chunks = plan_chunks(&part);
+        let part = PartSpec {
+            index: 2,
+            start: 5_000,
+            end: 5_000 + MTPROTO_CHUNK_SIZE * 2 + 10,
+        };
+        let chunks = plan_chunks(&part).unwrap();
         assert_eq!(chunks.len(), 3);
         assert_eq!(chunks[0].size(), MTPROTO_CHUNK_SIZE);
         assert_eq!(chunks[0].start, 5_000);
@@ -530,7 +594,7 @@ mod tests {
     #[test]
     fn all_chunks_cover_the_whole_file_once() {
         let size = ByteSize::MAX_PART + MTPROTO_CHUNK_SIZE * 2;
-        let chunks = plan_all_chunks(size);
+        let chunks = plan_all_chunks(size).unwrap();
         let total: u64 = chunks.iter().map(ChunkSpec::size).sum();
         assert_eq!(total, size);
         assert_eq!(chunks[0].start, 0);
@@ -545,7 +609,10 @@ mod tests {
             part_index_at(ByteSize::MAX_PART - 1, ByteSize::MAX_PART).unwrap(),
             0
         );
-        assert_eq!(part_index_at(ByteSize::MAX_PART, ByteSize::MAX_PART).unwrap(), 1);
+        assert_eq!(
+            part_index_at(ByteSize::MAX_PART, ByteSize::MAX_PART).unwrap(),
+            1
+        );
         assert_eq!(part_index_at(0, 0), Err(ChunkError::BadPartSize));
     }
 
@@ -649,10 +716,7 @@ mod tests {
     fn manifest_rejects_an_unknown_version() {
         let mut manifest = Manifest::new("a", 10, &[hash(1)], &hash(2)).unwrap();
         manifest.version = 99;
-        assert_eq!(
-            manifest.verify(),
-            Err(ChunkError::UnsupportedVersion(99))
-        );
+        assert_eq!(manifest.verify(), Err(ChunkError::UnsupportedVersion(99)));
     }
 
     #[test]

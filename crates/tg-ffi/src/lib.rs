@@ -118,6 +118,7 @@ pub struct PartDto {
 #[export]
 fn part_plan(file_size: i64) -> Vec<PartDto> {
     tg_chunk::plan_parts(file_size.max(0) as u64)
+        .unwrap_or_default()
         .iter()
         .map(|part| PartDto {
             index: part.index as i32,
