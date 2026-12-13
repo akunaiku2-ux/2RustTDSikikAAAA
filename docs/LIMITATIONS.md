@@ -20,6 +20,11 @@ PdfRenderer/media-player behaviour, and long-running stability. See
 - Upload throughput is bounded by per-bot and per-channel rate limits. The app
   schedules around them; it does not try to defeat them.
 - Bot accounts have lower limits than user accounts; the pool must respect both.
+- The outbox has a `rename` operation, but its single `path` column cannot say
+  which name changed, and the planner emits no rename action yet. A rename is
+  therefore not producible today; the spec's "uploads before renames" ordering is
+  implemented and tested, but nothing queues a rename. Adding it needs a second
+  path (or a payload column) plus a planner action.
 
 ## Encryption
 
