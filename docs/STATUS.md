@@ -203,8 +203,14 @@ All four F2 spikes are now implemented and green. F2 is complete.
   `MetaDecryptor` seam. `MainActivity` opens the real index and loads off the
   main dispatcher.
 - Rust tests total 213 (`tg-ffi` 8 new, `tg-core-keys` 23); Kotlin JVM tests
-  14 (`StoredFileMapperTest` 5 new). APK 17,137,405 B, arm64-v8a, signed v2,
-  lint BUILD SUCCESSFUL.
+  21 (`StoredFileMapperTest` 5 + `ProfilerTest` 7 new). APK 17,137,405 B,
+  arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+- F5 device measurements: `StoreDriveRepository` records `vault` / `index` /
+  `decrypt` timings per refresh and `DeviceMetrics` logs them under the
+  `TGCloudMetrics` logcat tag; `docs/DEVICE_TEST_PLAN.md` has the read
+  command. The numbers themselves are [BELUM DIVERIFIKASI DI PERANGKAT].
+- F6: `apk-verify` now fails when the debug APK is not below the 25 MiB budget
+  from `docs/PERFORMANCE.md` (17,137,405 B at run `49101227248`).
 
 ## Phase checklist
 
