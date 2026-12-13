@@ -710,7 +710,7 @@ mod tests {
             queue.get(TransferId(1)).unwrap().progress[0].chunks_done,
             10
         );
-        assert_eq!(queue.is_complete(TransferId(1), &manifest).unwrap(), true);
+        assert!(queue.is_complete(TransferId(1), &manifest).unwrap());
     }
 
     #[test]
