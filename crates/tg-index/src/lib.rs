@@ -1588,7 +1588,10 @@ mod tests {
         let summary = repair(&store, &report, ScanScope::Complete).unwrap();
         assert_eq!(summary, RepairSummary::default());
         assert_eq!(message_id_of(&store, id), Some(7));
-        assert_eq!(store.get_file(id).unwrap().unwrap().sync_state, SyncState::Pending);
+        assert_eq!(
+            store.get_file(id).unwrap().unwrap().sync_state,
+            SyncState::Pending
+        );
     }
 
     #[test]
