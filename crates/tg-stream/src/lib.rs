@@ -247,8 +247,10 @@ mod tests {
         let plan = plan_response(&manifest, Some("bytes=-100"));
         assert_eq!(plan.status, STATUS_PARTIAL);
         assert_eq!(plan.content_length, 100);
+        // The suffix starts inside the second chunk and ends at the last byte.
+        assert_eq!(plan.reads.len(), 2);
+        assert_eq!(plan.reads[0].send_start, size - 100);
         assert_eq!(plan.reads.last().unwrap().send_end, size);
-        assert_eq!(plan.reads.last().unwrap().send_start, size - 100);
     }
 
     #[test]
@@ -330,9 +332,12 @@ mod tests {
         let start = part_size + 5;
         let plan = plan_response(&manifest, Some(&format!("bytes={start}-")));
         assert_eq!(plan.status, STATUS_PARTIAL);
-        assert!(plan.reads.iter().all(|r| r.part_index == 1));
-        // The last part is 10 bytes, so it is a single chunk.
-        assert_eq!(plan.reads.len(), 1);
+        // Part 0 is untouched; the range runs from part 1 into the short part 2.
+        assert!(plan.reads.iter().all(|r| r.part_index >= 1));
+        assert_eq!(plan.reads.first().unwrap().part_index, 1);
+        assert_eq!(plan.reads.last().unwrap().part_index, 2);
+        let last_part_reads = plan.reads.iter().filter(|r| r.part_index == 2).count();
+        assert_eq!(last_part_reads, 1);
     }
 
     #[test]
