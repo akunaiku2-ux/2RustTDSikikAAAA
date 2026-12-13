@@ -15,7 +15,7 @@ use std::path::{Path, PathBuf};
 
 use tg_chunk::{Hasher, MTPROTO_CHUNK_SIZE};
 use tg_crypto::{CryptoError, Key, Sealer};
-use tg_index::{CaptionError, format_caption};
+use tg_index::{format_caption, CaptionError};
 
 /// A part that has been sealed and is ready to send.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -141,7 +141,7 @@ fn read_window(source: &mut impl Read, window: &mut [u8]) -> Result<usize, Uploa
 mod tests {
     use super::*;
     use std::io::Cursor;
-    use tg_crypto::{ChunkReader, open};
+    use tg_crypto::{open, ChunkReader};
     use tg_index::parse_caption;
 
     fn sample(len: usize) -> Vec<u8> {
@@ -222,7 +222,8 @@ mod tests {
         let key = Key::generate();
         let path = temp_path("empty");
 
-        let part = prepare_part(&mut Cursor::new(Vec::new()), &key, "empty.bin", 0, 0, &path).unwrap();
+        let part =
+            prepare_part(&mut Cursor::new(Vec::new()), &key, "empty.bin", 0, 0, &path).unwrap();
 
         assert_eq!(part.size, 0);
         assert_eq!(tg_crypto::HEADER_LEN as u64, part.envelope_size);
@@ -238,15 +239,8 @@ mod tests {
         let data = sample(1024);
         let path = temp_path("short");
 
-        let error = prepare_part(
-            &mut Cursor::new(&data),
-            &key,
-            "short.bin",
-            0,
-            4096,
-            &path,
-        )
-        .unwrap_err();
+        let error =
+            prepare_part(&mut Cursor::new(&data), &key, "short.bin", 0, 4096, &path).unwrap_err();
 
         assert_eq!(
             error,
@@ -264,10 +258,20 @@ mod tests {
         let data = sample(64);
         let path = temp_path("no-path");
 
-        let error = prepare_part(&mut Cursor::new(&data), &key, "", 0, data.len() as u64, &path)
-            .unwrap_err();
+        let error = prepare_part(
+            &mut Cursor::new(&data),
+            &key,
+            "",
+            0,
+            data.len() as u64,
+            &path,
+        )
+        .unwrap_err();
 
-        assert!(matches!(error, UploadError::Caption(CaptionError::EmptyPath)));
+        assert!(matches!(
+            error,
+            UploadError::Caption(CaptionError::EmptyPath)
+        ));
         let _ = std::fs::remove_file(&path);
     }
 }
