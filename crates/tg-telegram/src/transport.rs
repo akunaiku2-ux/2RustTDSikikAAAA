@@ -7,6 +7,12 @@
 //! which) stay in the pure part of this crate; this module only performs the
 //! remote call and reports what happened.
 
+// grammers 0.8 deprecates the file session in favour of storages backed by a
+// native sqlite, which this workspace deliberately keeps out of the build (see
+// `vendor/sqlite`). The file session is the only persistent option left, and it
+// is what the app wants: one session file, no second database.
+#![allow(deprecated)]
+
 use grammers_client::types::Peer;
 use grammers_client::{Client, InputMessage};
 use grammers_mtsender::{InvocationError, SenderPool};
