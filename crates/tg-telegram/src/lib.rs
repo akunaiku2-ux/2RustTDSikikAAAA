@@ -39,7 +39,7 @@ pub fn parse_flood_wait(name: &str) -> Option<u64> {
 }
 
 /// Backoff policy for failed attempts and flood waits.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct FloodPolicy {
     /// Backoff for the first non-flood failure; doubles per attempt.
     pub base_delay: Duration,
