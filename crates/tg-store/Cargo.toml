@@ -1,0 +1,16 @@
+[package]
+name = "tg-store"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+thiserror = "2.0.21"
+
+[dev-dependencies]
