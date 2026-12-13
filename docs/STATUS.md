@@ -214,10 +214,9 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49159806114
-- Run ID: `49159806114`, commit `02e1df467f9783c69a4c376afe3b5f53f3a92354`
-- Conclusion: `success` after `gh run rerun --failed` (the first attempt's
-  `android-debug` died on an unresolvable Gradle plugin marker, a network flake)
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49161915170
+- Run ID: `49161915170`, commit `cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`
+- Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
   `due_outbox` (honours `not_before`, drains in `created_at` order),
@@ -290,8 +289,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
   trigger (started when an upload is queued) are the delivered part.
 - Rust tests total **294** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 28,
   `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16) plus one
-  `Sealer` doctest; Kotlin JVM tests 29. APK under the 25 MiB budget,
-  arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+  `Sealer` doctest; Kotlin JVM tests 34. APK 17,215,304 B, under the 25 MiB
+  budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
 
