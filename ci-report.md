@@ -1,25 +1,767 @@
-# CI report run 49121408691
+# CI report run 49128427682
 
-- commit: `6ae177ddc7f19d04a3495b8e1b7a01ea789f7d1b`
+- commit: `efcf1e564e22f12070789a721e6119f2153f2486`
 - branch: `arena/4b26ca9c-2rusttdsikikaaaa`
 - event: push
 - verify: failure
-- rust-supply-chain: failure
-- android-debug: failure
-- apk-verify: skipped
+- rust-supply-chain: success
+- android-debug: success
+- apk-verify: success
 
 ## Failing steps
 ```
-## rust-supply-chain
-  - Ensure lockfile
 ## verify (rust + kotlin jvm)
-  - Ensure lockfile
-## android-debug (arm64-v8a)
-  - Ensure lockfile
+  - Format
 ```
 
 ## Test result lines
 ```
+```
+
+## ci-logs-android/assemble.log
+```
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:processDebugNavigationResources
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:javaPreCompileDebug
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugAssets
+> Task :app:compressDebugAssets
+> Task :app:generateDebugRFile
+> Task :app:generateDebugGlobalSynthetics
+> Task :app:desugarDebugFileDependencies
+> Task :app:checkDebugDuplicateClasses
+> Task :app:checkDebugAarMetadata
+> Task :app:compileDebugKotlin
+> Task :app:mergeExtDexDebug
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes
+> Task :app:mapDebugSourceSetPaths
+> Task :app:mergeLibDexDebug
+> Task :app:mergeDebugJavaResource
+> Task :app:compileDebugNavigationResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:processDebugManifestForPackage
+> Task :app:stripDebugDebugSymbols
+> Task :app:processDebugResources
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797176124160.json
+
+BUILD SUCCESSFUL in 1m 42s
+36 actionable tasks: 36 executed
+```
+
+## ci-logs-android/cargo-ndk.log
+```
+[1m[92m  Downloaded[0m toml_writer v1.2.0+spec-1.1.0
+[1m[92m  Downloaded[0m uniffi v0.33.0
+[1m[92m  Downloaded[0m glob v0.3.4
+[1m[92m  Downloaded[0m cpufeatures v0.3.2
+[1m[92m  Downloaded[0m fastrand v2.5.0
+[1m[92m  Downloaded[0m crypto-common v0.2.2
+[1m[92m  Downloaded[0m quote v1.0.47
+[1m[92m  Downloaded[0m heck v0.5.0
+[1m[92m  Downloaded[0m errno v0.3.15
+[1m[92m  Downloaded[0m toml v1.2.3+spec-1.1.0
+[1m[92m  Downloaded[0m indexmap v2.15.0
+[1m[92m  Downloaded[0m uniffi_internal_macros v0.33.0
+[1m[92m  Downloaded[0m chacha20 v0.10.2
+[1m[92m  Downloaded[0m hashlink v0.12.3
+[1m[92m  Downloaded[0m serde_core v1.0.230
+[1m[92m  Downloaded[0m poly1305 v0.9.1
+[1m[92m  Downloaded[0m universal-hash v0.6.1
+[1m[92m  Downloaded[0m thiserror v2.0.21
+[1m[92m  Downloaded[0m cipher v0.5.2
+[1m[92m  Downloaded[0m fallible-streaming-iterator v0.1.9
+[1m[92m  Downloaded[0m ctutils v0.4.9
+[1m[92m  Downloaded[0m uniffi_pipeline v0.33.0
+[1m[92m  Downloaded[0m inout v0.2.6
+[1m[92m  Downloaded[0m uniffi_meta v0.33.0
+[1m[92m  Downloaded[0m weedle2 v5.0.0
+[1m[92m  Downloaded[0m uniffi_udl v0.33.0
+[1m[92m  Downloaded[0m zeroize v1.9.2
+[1m[92m  Downloaded[0m password-hash v0.6.1
+[1m[92m  Downloaded[0m pkg-config v0.3.34
+[1m[92m  Downloaded[0m uniffi_macros v0.33.0
+[1m[92m  Downloaded[0m rand_chacha v0.9.0
+[1m[92m  Downloaded[0m uniffi_parse_rs v0.33.0
+[1m[92m  Downloaded[0m typenum v1.20.1
+[1m[92m  Downloaded[0m uniffi_core v0.33.0
+[1m[92m  Downloaded[0m autocfg v1.5.1
+[1m[92m  Downloaded[0m siphasher v1.0.5
+[1m[92m  Downloaded[0m rustc-hash v2.1.4
+[1m[92m  Downloaded[0m scroll_derive v0.12.1
+[1m[92m  Downloaded[0m serde_spanned v1.1.3
+[1m[92m  Downloaded[0m itoa v1.0.19
+[1m[92m  Downloaded[0m termcolor v1.4.1
+[1m[92m  Downloaded[0m target-lexicon v0.13.6
+[1m[92m  Downloaded[0m digest v0.11.3
+[1m[92m  Downloaded[0m percent-encoding v2.3.2
+[1m[92m  Downloaded[0m sha2 v0.11.3
+[1m[92m  Downloaded[0m static_assertions v1.1.0
+[1m[92m  Downloaded[0m camino v1.2.6
+[1m[92m  Downloaded[0m hybrid-array v0.4.16
+[1m[92m  Downloaded[0m scroll v0.12.0
+[1m[92m  Downloaded[0m askama_macros v0.16.1
+[1m[92m  Downloaded[0m plain v0.2.3
+[1m[92m  Downloaded[0m rand_core v0.9.5
+[1m[92m  Downloaded[0m shlex v2.0.1
+[1m[92m  Downloaded[0m smallvec v1.16.6
+[1m[92m  Downloaded[0m rand_core v0.10.1
+[1m[92m  Downloaded[0m smawk v0.3.3
+[1m[92m  Downloaded[0m async-trait v0.1.92
+[1m[92m  Downloaded[0m base64ct v1.8.3
+[1m[92m  Downloaded[0m memchr v2.8.4
+[1m[92m  Downloaded[0m find-msvc-tools v0.1.18
+[1m[92m  Downloaded[0m basic-toml v0.1.10
+[1m[92m  Downloaded[0m fs-err v3.3.2
+[1m[92m  Downloaded[0m semver v1.0.28
+[1m[92m  Downloaded[0m toml_datetime v1.1.3+spec-1.1.0
+[1m[92m  Downloaded[0m phc v0.6.1
+[1m[92m  Downloaded[0m thiserror-impl v2.0.21
+[1m[92m  Downloaded[0m tempfile v3.27.0
+[1m[92m  Downloaded[0m const-oid v0.10.3
+[1m[92m  Downloaded[0m proc-macro2 v1.0.107
+[1m[92m  Downloaded[0m getrandom v0.3.4
+[1m[92m  Downloaded[0m serde_derive v1.0.230
+[1m[92m  Downloaded[0m hmac v0.13.0
+[1m[92m  Downloaded[0m winnow v1.0.5
+[1m[92m  Downloaded[0m textwrap v0.16.4
+[1m[92m  Downloaded[0m toml_parser v1.1.7+spec-1.1.0
+[1m[92m  Downloaded[0m unicode-width v0.2.3
+[1m[92m  Downloaded[0m getrandom v0.4.4
+[1m[92m  Downloaded[0m serde v1.0.230
+[1m[92m  Downloaded[0m codespan-reporting v0.13.1
+[1m[92m  Downloaded[0m log v0.4.35
+[1m[92m  Downloaded[0m uniffi_bindgen v0.33.0
+[1m[92m  Downloaded[0m askama_parser v0.16.1
+[1m[92m  Downloaded[0m cc v1.14.0
+[1m[92m  Downloaded[0m minimal-lexical v0.2.1
+[1m[92m  Downloaded[0m rand v0.9.5
+[1m[92m  Downloaded[0m vcpkg v0.2.15
+[1m[92m  Downloaded[0m nom v7.1.3
+[1m[92m  Downloaded[0m serde_json v1.0.157
+[1m[92m  Downloaded[0m hashbrown v0.17.2
+[1m[92m  Downloaded[0m zerocopy v0.8.66
+[1m[92m  Downloaded[0m hkdf v0.13.0
+[1m[92m  Downloaded[0m goblin v0.8.2
+[1m[92m  Downloaded[0m rusqlite v0.44.0
+[1m[92m  Downloaded[0m syn v3.0.10
+[1m[92m  Downloaded[0m syn v2.0.119
+[1m[92m  Downloaded[0m rustix v1.1.6
+[1m[92m  Downloaded[0m libc v0.2.191
+[1m[92m  Downloaded[0m linux-raw-sys v0.12.1
+[1m[92m  Downloaded[0m libsqlite3-sys v0.41.0
+[1m[92m   Compiling[0m libc v0.2.191
+[1m[92m   Compiling[0m cfg-if v1.0.5
+[1m[92m   Compiling[0m proc-macro2 v1.0.107
+[1m[92m   Compiling[0m unicode-ident v1.0.27
+[1m[92m   Compiling[0m getrandom v0.4.4
+[1m[92m   Compiling[0m quote v1.0.47
+[1m[92m   Compiling[0m rand_core v0.10.1
+[1m[92m   Compiling[0m typenum v1.20.1
+[1m[92m   Compiling[0m hybrid-array v0.4.16
+[1m[92m   Compiling[0m cmov v0.5.4
+[1m[92m   Compiling[0m ctutils v0.4.9
+[1m[92m   Compiling[0m syn v3.0.10
+[1m[92m   Compiling[0m anyhow v1.0.105
+[1m[92m   Compiling[0m rustix v1.1.6
+[1m[92m   Compiling[0m crypto-common v0.2.2
+[1m[92m   Compiling[0m block-buffer v0.12.2
+[1m[92m   Compiling[0m serde_core v1.0.230
+[1m[92m   Compiling[0m const-oid v0.10.3
+[1m[92m   Compiling[0m serde v1.0.230
+[1m[92m   Compiling[0m digest v0.11.3
+[1m[92m   Compiling[0m equivalent v1.0.3
+[1m[92m   Compiling[0m zmij v1.0.23
+[1m[92m   Compiling[0m hashbrown v0.17.2
+[1m[92m   Compiling[0m foldhash v0.2.0
+[1m[92m   Compiling[0m indexmap v2.15.0
+[1m[92m   Compiling[0m syn v2.0.119
+[1m[92m   Compiling[0m serde_json v1.0.157
+[1m[92m   Compiling[0m zerocopy v0.8.66
+[1m[92m   Compiling[0m shlex v2.0.1
+[1m[92m   Compiling[0m serde_derive v1.0.230
+[1m[92m   Compiling[0m cpufeatures v0.3.2
+[1m[92m   Compiling[0m bitflags v2.13.2
+[1m[92m   Compiling[0m getrandom v0.3.4
+[1m[92m   Compiling[0m linux-raw-sys v0.12.1
+[1m[92m   Compiling[0m find-msvc-tools v0.1.18
+[1m[92m   Compiling[0m cc v1.14.0
+[1m[92m   Compiling[0m inout v0.2.6
+[1m[92m   Compiling[0m autocfg v1.5.1
+[1m[92m   Compiling[0m itoa v1.0.19
+[1m[92m   Compiling[0m fastrand v2.5.0
+[1m[92m   Compiling[0m thiserror v2.0.21
+[1m[92m   Compiling[0m memchr v2.8.4
+[1m[92m   Compiling[0m pkg-config v0.3.34
+[1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
+[1m[92m   Compiling[0m once_cell v1.21.4
+[1m[92m   Compiling[0m vcpkg v0.2.15
+[1m[92m   Compiling[0m tempfile v3.27.0
+[1m[92m   Compiling[0m fs-err v3.3.2
+[1m[92m   Compiling[0m libsqlite3-sys v0.41.0
+[1m[92m   Compiling[0m thiserror-impl v2.0.21
+[1m[92m   Compiling[0m errno v0.3.15
+[1m[92m   Compiling[0m heck v0.5.0
+[1m[92m   Compiling[0m winnow v1.0.5
+[1m[92m   Compiling[0m camino v1.2.6
+[1m[92m   Compiling[0m toml_parser v1.1.7+spec-1.1.0
+[1m[92m   Compiling[0m uniffi_pipeline v0.33.0
+[1m[92m   Compiling[0m rand_core v0.9.5
+[1m[92m   Compiling[0m sha2 v0.11.3
+[1m[92m   Compiling[0m cipher v0.5.2
+[1m[92m   Compiling[0m serde_spanned v1.1.3
+[1m[92m   Compiling[0m toml_datetime v1.1.3+spec-1.1.0
+[1m[92m   Compiling[0m universal-hash v0.6.1
+[1m[92m   Compiling[0m toml_writer v1.2.0+spec-1.1.0
+[1m[92m   Compiling[0m tg-core-types v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-types)
+[1m[92m   Compiling[0m siphasher v1.0.5
+[1m[92m   Compiling[0m ppv-lite86 v0.2.21
+[1m[92m   Compiling[0m rand_chacha v0.9.0
+[1m[92m   Compiling[0m uniffi_meta v0.33.0
+[1m[92m   Compiling[0m toml v1.2.3+spec-1.1.0
+[1m[92m   Compiling[0m poly1305 v0.9.1
+[1m[92m   Compiling[0m chacha20 v0.10.2
+[1m[92m   Compiling[0m aead v0.6.1
+[1m[92m   Compiling[0m async-trait v0.1.92
+[1m[92m   Compiling[0m semver v1.0.28
+[1m[92m   Compiling[0m cargo-platform v0.3.3
+[1m[92m   Compiling[0m hashlink v0.12.3
+[1m[92m   Compiling[0m hmac v0.13.0
+[1m[92m   Compiling[0m blake2 v0.11.0
+[1m[92m   Compiling[0m static_assertions v1.1.0
+[1m[92m   Compiling[0m fallible-iterator v0.3.0
+[1m[92m   Compiling[0m smallvec v1.16.6
+[1m[92m   Compiling[0m fallible-streaming-iterator v0.1.9
+[1m[92m   Compiling[0m bytes v1.12.2
+[1m[92m   Compiling[0m base64ct v1.8.3
+[1m[92m   Compiling[0m argon2 v0.6.0
+[1m[92m   Compiling[0m uniffi_core v0.33.0
+[1m[92m   Compiling[0m hkdf v0.13.0
+[1m[92m   Compiling[0m cargo_metadata v0.23.1
+[1m[92m   Compiling[0m uniffi_macros v0.33.0
+[1m[92m   Compiling[0m chacha20poly1305 v0.11.0
+[1m[92m   Compiling[0m rand v0.9.5
+[1m[92m   Compiling[0m tg-chunk v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-chunk)
+[1m[92m   Compiling[0m zeroize v1.9.2
+[1m[92m   Compiling[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
+[1m[92m   Compiling[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
+[1m[92m   Compiling[0m uniffi v0.33.0
+[1m[92m   Compiling[0m rusqlite v0.44.0
+[1m[92m   Compiling[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
+[1m[92m   Compiling[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 23.46s
+     Copying libraries to /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/src/main/jniLibs
+```
+
+## ci-logs-android/gradle-lint.log
+```
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:extractProguardFiles
+> Task :app:generateDebugLintReportModel
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:lintAnalyzeDebugAndroidTest
+> Task :app:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeDebug
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/build/reports/lint-results-debug.html
+Wrote SARIF report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/build/reports/lint-results-debug.sarif
+
+> Task :app:lintDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_8-1797176224877.json
+
+BUILD SUCCESSFUL in 23s
+27 actionable tasks: 9 executed, 18 up-to-date
+```
+
+## ci-logs-android/gradle-test.log
+```
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:processDebugNavigationResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:generateDebugRFile UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:compileDebugNavigationResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:javaPreCompileDebugUnitTest FROM-CACHE
+> Task :app:compressDebugJavaRes UP-TO-DATE
+> Task :app:compileDebugUnitTestKotlin
+> Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :app:compressDebugUnitTestJavaRes
+> Task :app:extractDebugUnitTestJavaRes
+> Task :app:testDebugUnitTest
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797176220528.json
+
+BUILD SUCCESSFUL in 4s
+25 actionable tasks: 6 executed, 1 from cache, 18 up-to-date
+```
+
+## ci-logs-android/uniffi.log
+```
+[1m[33mwarning[0m[1m: unused workspace dependency `tg-crypto`[0m
+  [1m[94m--> [0mCargo.toml:30:1
+   [1m[94m|[0m
+[1m[94m30[0m [1m[94m|[0m tg-crypto = { path = "crates/tg-crypto", version = "0.1.0" }
+   [1m[94m|[0m [1m[33m^^^^^^^^^[0m
+   [1m[94m|[0m
+   [1m[94m= [0m[1mnote[0m: `cargo::unused_workspace_dependencies` is set to `warn` by default
+[1m[96mhelp[0m: consider removing the workspace dependency `tg-crypto`
+[1m[33mwarning[0m[1m: unused workspace dependency `tg-pool`[0m
+  [1m[94m--> [0mCargo.toml:31:1
+   [1m[94m|[0m
+[1m[94m31[0m [1m[94m|[0m tg-pool = { path = "crates/tg-pool", version = "0.1.0" }
+   [1m[94m|[0m [1m[33m^^^^^^^[0m
+   [1m[94m|[0m
+[1m[96mhelp[0m: consider removing the workspace dependency `tg-pool`
+[1m[33mwarning[0m[1m: unused workspace dependency `tg-sync`[0m
+  [1m[94m--> [0mCargo.toml:32:1
+   [1m[94m|[0m
+[1m[94m32[0m [1m[94m|[0m tg-sync = { path = "crates/tg-sync", version = "0.1.0" }
+   [1m[94m|[0m [1m[33m^^^^^^^[0m
+   [1m[94m|[0m
+[1m[96mhelp[0m: consider removing the workspace dependency `tg-sync`
+[1m[33mwarning[0m: workspace (manifest) generated 3 warnings
+[1m[92m Downloading[0m crates ...
+[1m[92m  Downloaded[0m strsim v0.11.1
+[1m[92m  Downloaded[0m clap_lex v1.1.2
+[1m[92m  Downloaded[0m anstyle v1.0.15
+[1m[92m  Downloaded[0m clap v4.6.10
+[1m[92m  Downloaded[0m clap_derive v4.6.9
+[1m[92m  Downloaded[0m clap_builder v4.6.10
+[1m[92m   Compiling[0m quote v1.0.47
+[1m[92m   Compiling[0m proc-macro2 v1.0.107
+[1m[92m   Compiling[0m serde_core v1.0.230
+[1m[92m   Compiling[0m anyhow v1.0.105
+[1m[92m   Compiling[0m serde v1.0.230
+[1m[92m   Compiling[0m libc v0.2.191
+[1m[92m   Compiling[0m syn v3.0.10
+[1m[92m   Compiling[0m syn v2.0.119
+[1m[92m   Compiling[0m getrandom v0.4.4
+[1m[92m   Compiling[0m rustix v1.1.6
+[1m[92m   Compiling[0m indexmap v2.15.0
+[1m[92m   Compiling[0m memchr v2.8.4
+[1m[92m   Compiling[0m serde_derive v1.0.230
+[1m[92m   Compiling[0m tempfile v3.27.0
+[1m[92m   Compiling[0m winnow v1.0.5
+[1m[92m   Compiling[0m uniffi_internal_macros v0.33.0
+[1m[92m   Compiling[0m thiserror v2.0.21
+[1m[92m   Compiling[0m rustc-hash v2.1.4
+[1m[92m   Compiling[0m camino v1.2.6
+[1m[92m   Compiling[0m zmij v1.0.23
+[1m[92m   Compiling[0m autocfg v1.5.1
+[1m[92m   Compiling[0m uniffi_pipeline v0.33.0
+[1m[92m   Compiling[0m fs-err v3.3.2
+[1m[92m   Compiling[0m thiserror-impl v2.0.21
+[1m[92m   Compiling[0m glob v0.3.4
+[1m[92m   Compiling[0m target-lexicon v0.13.6
+[1m[92m   Compiling[0m serde_json v1.0.157
+[1m[92m   Compiling[0m askama_parser v0.16.1
+[1m[92m   Compiling[0m basic-toml v0.1.10
+[1m[92m   Compiling[0m minimal-lexical v0.2.1
+[1m[92m   Compiling[0m itoa v1.0.19
+[1m[92m   Compiling[0m nom v7.1.3
+[1m[92m   Compiling[0m uniffi_meta v0.33.0
+[1m[92m   Compiling[0m scroll_derive v0.12.1
+[1m[92m   Compiling[0m toml_datetime v1.1.3+spec-1.1.0
+[1m[92m   Compiling[0m serde_spanned v1.1.3
+[1m[92m   Compiling[0m smawk v0.3.3
+[1m[92m   Compiling[0m unicode-width v0.2.3
+[1m[92m   Compiling[0m termcolor v1.4.1
+[1m[92m   Compiling[0m scroll v0.12.0
+[1m[92m   Compiling[0m codespan-reporting v0.13.1
+[1m[92m   Compiling[0m textwrap v0.16.4
+[1m[92m   Compiling[0m toml v1.2.3+spec-1.1.0
+[1m[92m   Compiling[0m askama_derive v0.16.1
+[1m[92m   Compiling[0m weedle2 v5.0.0
+[1m[92m   Compiling[0m toml_parser v1.1.7+spec-1.1.0
+[1m[92m   Compiling[0m cargo-platform v0.3.3
+[1m[92m   Compiling[0m semver v1.0.28
+[1m[92m   Compiling[0m clap_lex v1.1.2
+[1m[92m   Compiling[0m askama_macros v0.16.1
+[1m[92m   Compiling[0m plain v0.2.3
+[1m[92m   Compiling[0m strsim v0.11.1
+[1m[92m   Compiling[0m log v0.4.35
+[1m[92m   Compiling[0m anstyle v1.0.15
+[1m[92m   Compiling[0m askama v0.16.1
+[1m[92m   Compiling[0m clap_builder v4.6.10
+[1m[92m   Compiling[0m goblin v0.8.2
+[1m[92m   Compiling[0m cargo_metadata v0.23.1
+[1m[92m   Compiling[0m uniffi_parse_rs v0.33.0
+[1m[92m   Compiling[0m uniffi_udl v0.33.0
+[1m[92m   Compiling[0m async-trait v0.1.92
+[1m[92m   Compiling[0m clap_derive v4.6.9
+[1m[92m   Compiling[0m static_assertions v1.1.0
+[1m[92m   Compiling[0m bytes v1.12.2
+[1m[92m   Compiling[0m uniffi_core v0.33.0
+[1m[92m   Compiling[0m uniffi_bindgen v0.33.0
+[1m[92m   Compiling[0m uniffi_macros v0.33.0
+[1m[92m   Compiling[0m clap v4.6.10
+[1m[92m   Compiling[0m uniffi v0.33.0
+[1m[92m   Compiling[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 27.15s
+[1m[92m     Running[0m `target/debug/uniffi-bindgen generate target/aarch64-linux-android/debug/libtg_ffi.so --language kotlin --out-dir android/app/build/generated/uniffi/kotlin`
+Code generation complete, formatting with ktlint (use --no-format to disable)
+Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
+```
+
+## ci-logs-apk/apk-verify.log
+```
+## APK verification
+apk: apk/app-debug.apk
+
+### ABI contents
+     9952  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
+  3291008  1981-01-01 01:01   lib/arm64-v8a/libtg_ffi.so
+
+abis: arm64-v8a
+
+### Size
+-rw-r--r-- 1 runner runner 17191865 Dec 13 15:37 apk/app-debug.apk
+
+### Size budget
+bytes: 17191865 (budget 26214400)
+
+### zipalign
+17172643 kotlin/ranges/ranges.kotlin_builtins (OK - compressed)
+17174091 kotlin/reflect/reflect.kotlin_builtins (OK - compressed)
+Verification successful
+
+### apksigner
+WARNING: A restricted method in java.lang.System has been called
+WARNING: java.lang.System::loadLibrary has been called by org.conscrypt.NativeLibraryUtil in an unnamed module (file:/usr/local/lib/android/sdk/build-tools/37.0.0/lib/apksigner.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
+
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): false
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v3.2 scheme (APK Signature Scheme v3.2): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+
+### Secret scan
+no obvious secrets
+```
+
+## ci-logs-supply-chain/audit.log
+```
+[0m[0m[1m[32m    Fetching[0m advisory database from `https://github.com/RustSec/advisory-db.git`
+[0m[0m[1m[32m      Loaded[0m 1641 security advisories (from /home/runner/.cargo/advisory-db)
+[0m[0m[1m[32m    Updating[0m crates.io index
+[0m[0m[1m[32m    Scanning[0m Cargo.lock for vulnerabilities (265 crate dependencies)
+[0m[0m[1m[33mCrate:    [0m basic-toml
+[0m[0m[1m[33mVersion:  [0m 0.1.10
+[0m[0m[1m[33mWarning:  [0m unmaintained
+[0m[0m[1m[33mTitle:    [0m `basic-toml` is unmaintained
+[0m[0m[1m[33mDate:     [0m 2026-09-26
+[0m[0m[1m[33mID:       [0m RUSTSEC-2026-0374
+[0m[0m[1m[33mURL:      [0m https://rustsec.org/advisories/RUSTSEC-2026-0374
+[0m[0m[1m[31mSolution: [0m No fixed upgrade is available!
+
+[0m[0m[1m[33mCrate:    [0m chrono
+[0m[0m[1m[33mVersion:  [0m 0.4.46
+[0m[0m[1m[33mWarning:  [0m unmaintained
+[0m[0m[1m[33mTitle:    [0m chrono is unmaintained
+[0m[0m[1m[33mDate:     [0m 2026-09-14
+[0m[0m[1m[33mID:       [0m RUSTSEC-2026-0543
+[0m[0m[1m[33mURL:      [0m https://rustsec.org/advisories/RUSTSEC-2026-0543
+[0m[0m[1m[31mSolution: [0m No fixed upgrade is available!
+
+[0m[0m[1m[33mwarning:[0m 2 allowed warnings found
+```
+
+## ci-logs-supply-chain/deny.log
+```
+      │   │       │   ├── tg-ffi v0.1.0 (*)
+      │   │       │   ├── tg-index v0.1.0
+      │   │       │   ├── tg-server v0.1.0 (*)
+      │   │       │   ├── tg-stream v0.1.0
+      │   │       │   │   └── tg-server v0.1.0 (*)
+      │   │       │   └── tg-transfer v0.1.0
+      │   │       │       └── tg-ffi v0.1.0 (*)
+      │   │       ├── tg-core-keys v0.1.0 (*)
+      │   │       └── tg-crypto v0.1.0 (*)
+      │   └── universal-hash v0.6.1
+      │       └── poly1305 v0.9.1
+      │           └── chacha20poly1305 v0.11.0 (*)
+      └── getrandom v0.4.4
+          ├── crypto-common v0.2.2 (*)
+          └── tempfile v3.27.0
+              ├── uniffi_bindgen v0.33.0
+              │   └── uniffi v0.33.0
+              │       ├── tg-ffi v0.1.0 (*)
+              │       └── uniffi-bindgen v0.1.0
+              └── uniffi_pipeline v0.33.0
+                  ├── uniffi v0.33.0 (*)
+                  ├── uniffi_bindgen v0.33.0 (*)
+                  └── uniffi_meta v0.33.0
+                      ├── uniffi_bindgen v0.33.0 (*)
+                      ├── uniffi_macros v0.33.0
+                      │   └── uniffi v0.33.0 (*)
+                      ├── uniffi_parse_rs v0.33.0
+                      │   └── uniffi_bindgen v0.33.0 (*)
+                      └── uniffi_udl v0.33.0
+                          └── uniffi_bindgen v0.33.0 (*)
+
+[0m[1m[38;5;11mwarning[duplicate][0m[1m: found 2 duplicate entries for crate 'sha2'[0m
+    [0m[36m┌─[0m /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/Cargo.lock:171:1
+    [0m[36m│[0m  
+[0m[36m171[0m [0m[36m│[0m [0m[33m╭[0m [0m[33msha2 0.10.9 registry+https://github.com/rust-lang/crates.io-index[0m
+[0m[36m172[0m [0m[36m│[0m [0m[33m│[0m [0m[33msha2 0.11.3 registry+https://github.com/rust-lang/crates.io-index[0m
+    [0m[36m│[0m [0m[33m╰[0m[0m[33m─────────────────────────────────────────────────────────────────┘ lock entries[0m
+    [0m[36m│[0m  
+    [0m[36m├[0m sha2 v0.10.9
+      └── grammers-crypto v0.8.0
+          ├── grammers-client v0.8.0
+          │   └── tg-telegram v0.1.0
+          ├── grammers-mtproto v0.8.0
+          │   └── grammers-mtsender v0.8.0
+          │       ├── grammers-client v0.8.0 (*)
+          │       └── tg-telegram v0.1.0 (*)
+          └── grammers-mtsender v0.8.0 (*)
+    [0m[36m├[0m sha2 v0.11.3
+      ├── tg-chunk v0.1.0
+      │   ├── tg-ffi v0.1.0
+      │   ├── tg-index v0.1.0
+      │   ├── tg-server v0.1.0
+      │   ├── tg-stream v0.1.0
+      │   │   └── tg-server v0.1.0 (*)
+      │   └── tg-transfer v0.1.0
+      │       └── tg-ffi v0.1.0 (*)
+      ├── tg-core-keys v0.1.0
+      │   └── tg-ffi v0.1.0 (*)
+      └── tg-crypto v0.1.0
+          └── tg-server v0.1.0 (*)
+
+[0m[1m[38;5;11mwarning[duplicate][0m[1m: found 2 duplicate entries for crate 'syn'[0m
+    [0m[36m┌─[0m /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/Cargo.lock:185:1
+    [0m[36m│[0m  
+[0m[36m185[0m [0m[36m│[0m [0m[33m╭[0m [0m[33msyn 2.0.119 registry+https://github.com/rust-lang/crates.io-index[0m
+[0m[36m186[0m [0m[36m│[0m [0m[33m│[0m [0m[33msyn 3.0.10 registry+https://github.com/rust-lang/crates.io-index[0m
+    [0m[36m│[0m [0m[33m╰[0m[0m[33m────────────────────────────────────────────────────────────────┘ lock entries[0m
+    [0m[36m│[0m  
+    [0m[36m├[0m syn v2.0.119
+      ├── scroll_derive v0.12.1
+      │   └── scroll v0.12.0
+      │       └── goblin v0.8.2
+      │           └── uniffi_bindgen v0.33.0
+      │               └── uniffi v0.33.0
+      │                   ├── tg-ffi v0.1.0
+      │                   └── uniffi-bindgen v0.1.0
+      ├── uniffi_internal_macros v0.33.0
+      │   ├── uniffi_bindgen v0.33.0 (*)
+      │   ├── uniffi_meta v0.33.0
+      │   │   ├── uniffi_bindgen v0.33.0 (*)
+      │   │   ├── uniffi_macros v0.33.0
+      │   │   │   └── uniffi v0.33.0 (*)
+      │   │   ├── uniffi_parse_rs v0.33.0
+      │   │   │   └── uniffi_bindgen v0.33.0 (*)
+      │   │   └── uniffi_udl v0.33.0
+      │   │       └── uniffi_bindgen v0.33.0 (*)
+      │   └── uniffi_pipeline v0.33.0
+      │       ├── uniffi v0.33.0 (*)
+      │       ├── uniffi_bindgen v0.33.0 (*)
+      │       └── uniffi_meta v0.33.0 (*)
+      ├── uniffi_macros v0.33.0 (*)
+      ├── uniffi_parse_rs v0.33.0 (*)
+      ├── windows-implement v0.60.2
+      │   └── windows-core v0.62.2
+      │       └── iana-time-zone v0.1.65
+      │           └── chrono v0.4.46
+      │               └── grammers-client v0.8.0
+      │                   └── tg-telegram v0.1.0
+      └── windows-interface v0.59.3
+          └── windows-core v0.62.2 (*)
+    [0m[36m├[0m syn v3.0.10
+      ├── askama_derive v0.16.1
+      │   └── askama_macros v0.16.1
+      │       └── askama v0.16.1
+      │           └── uniffi_bindgen v0.33.0
+      │               └── uniffi v0.33.0
+      │                   ├── tg-ffi v0.1.0
+      │                   └── uniffi-bindgen v0.1.0
+      ├── async-trait v0.1.92
+      │   └── uniffi_core v0.33.0
+      │       └── uniffi v0.33.0 (*)
+      ├── clap_derive v4.6.9
+      │   └── clap v4.6.10
+      │       └── uniffi v0.33.0 (*)
+      ├── serde_derive v1.0.230
+      │   ├── askama_derive v0.16.1 (*)
+      │   ├── askama_parser v0.16.1
+      │   │   └── askama_derive v0.16.1 (*)
+      │   └── serde v1.0.230
+      │       ├── askama_derive v0.16.1 (*)
+      │       ├── askama_parser v0.16.1 (*)
+      │       ├── basic-toml v0.1.10
+      │       │   └── askama_derive v0.16.1 (*)
+      │       ├── cargo_metadata v0.23.1
+      │       │   ├── uniffi v0.33.0 (*)
+      │       │   └── uniffi_bindgen v0.33.0 (*)
+      │       ├── serde_urlencoded v0.7.1
+      │       │   └── axum v0.8.9
+      │       │       └── tg-server v0.1.0
+      │       ├── tg-chunk v0.1.0
+      │       │   ├── tg-ffi v0.1.0 (*)
+      │       │   ├── tg-index v0.1.0
+      │       │   ├── tg-server v0.1.0 (*)
+      │       │   ├── tg-stream v0.1.0
+      │       │   │   └── tg-server v0.1.0 (*)
+      │       │   └── tg-transfer v0.1.0
+      │       │       └── tg-ffi v0.1.0 (*)
+      │       ├── uniffi_bindgen v0.33.0 (*)
+      │       ├── uniffi_macros v0.33.0
+      │       │   └── uniffi v0.33.0 (*)
+      │       └── uniffi_parse_rs v0.33.0
+      │           └── uniffi_bindgen v0.33.0 (*)
+      ├── thiserror-impl v2.0.21
+      │   └── thiserror v2.0.21
+      │       ├── cargo_metadata v0.23.1 (*)
+      │       ├── rsqlite-vfs v0.2.0
+      │       │   └── sqlite-wasm-rs v0.7.0
+      │       │       └── libsqlite3-sys v0.41.0
+      │       │           └── rusqlite v0.44.0
+      │       │               └── tg-store v0.1.0
+      │       │                   ├── tg-ffi v0.1.0 (*)
+      │       │                   ├── tg-index v0.1.0 (*)
+      │       │                   └── tg-sync v0.1.0
+      │       ├── tg-ffi v0.1.0 (*)
+      │       ├── tg-server v0.1.0 (*)
+      │       ├── tg-store v0.1.0 (*)
+      │       ├── tg-telegram v0.1.0
+      │       └── uniffi_parse_rs v0.33.0 (*)
+      ├── tokio-macros v2.7.2
+      │   └── tokio v1.54.2
+      │       ├── axum v0.8.9 (*)
+      │       ├── grammers-client v0.8.0
+      │       │   └── tg-telegram v0.1.0 (*)
+      │       ├── grammers-mtsender v0.8.0
+      │       │   ├── grammers-client v0.8.0 (*)
+      │       │   └── tg-telegram v0.1.0 (*)
+      │       ├── hyper v1.13.1
+      │       │   ├── axum v0.8.9 (*)
+      │       │   └── hyper-util v0.1.22
+      │       │       └── axum v0.8.9 (*)
+      │       ├── hyper-util v0.1.22 (*)
+      │       ├── tg-server v0.1.0 (*)
+      │       ├── tg-telegram v0.1.0 (*)
+      │       ├── tokio-stream v0.1.19
+      │       │   └── tg-server v0.1.0 (*)
+      │       ├── tokio-util v0.7.20
+      │       │   └── tokio-stream v0.1.19 (*)
+      │       └── tower v0.5.3
+      │           ├── axum v0.8.9 (*)
+      │           └── (dev) tg-server v0.1.0 (*)
+      └── wasm-bindgen-macro-support v0.2.130
+          └── wasm-bindgen-macro v0.2.130
+              └── wasm-bindgen v0.2.130
+                  ├── chrono v0.4.46
+                  │   └── grammers-client v0.8.0 (*)
+                  ├── iana-time-zone v0.1.65
+                  │   └── chrono v0.4.46 (*)
+                  └── js-sys v0.3.107
+                      ├── chrono v0.4.46 (*)
+                      └── iana-time-zone v0.1.65 (*)
+
+[0m[1m[38;5;11mwarning[wildcard][0m[1m: found 1 wildcard dependency for crate 'tg-sync'[0m
+   [0m[36m┌─[0m /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync/Cargo.toml:13:12
+   [0m[36m│[0m
+[0m[36m13[0m [0m[36m│[0m tg-store = [0m[33m{ path = "../tg-store" }[0m
+   [0m[36m│[0m            [0m[33m━━━━━━━━━━━━━━━━━━━━━━━━[0m [0m[33mwildcard dependency[0m
+   [0m[36m│[0m
+   [0m[36m├[0m tg-sync v0.1.0
+
+advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok[0m
+```
+
+## ci-logs-verify/fmt.log
+```
+Diff in /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram/src/transport.rs:138:
+         caption: &str,
+     ) -> Result<i32, TransportError> {
+         let uploaded = self.client.upload_file(path).await?;
+-        let message = InputMessage::new().text(caption.to_owned()).document(uploaded);
++        let message = InputMessage::new()
++            .text(caption.to_owned())
++            .document(uploaded);
+         let sent = self.client.send_message(peer, message).await?;
+         Ok(sent.id())
+     }
+Diff in /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram/src/transport.rs:155:
+         caption: &str,
+     ) -> Result<(), TransportError> {
+         self.client
+-            .edit_message(peer, message_id, InputMessage::new().text(caption.to_owned()))
++            .edit_message(
++                peer,
++                message_id,
++                InputMessage::new().text(caption.to_owned()),
++            )
+             .await?;
+         Ok(())
+     }
 ```
 
 ## ci-logs-verify/lock.log
@@ -31,40 +773,172 @@ info: component rust-std for target aarch64-linux-android is up to date
 info: component rustfmt is up to date
 info: downloading component rust-std
 [1m[92m    Updating[0m crates.io index
-[1m[91merror[0m: failed to select a version for `sqlite3-src`.
-    ... required by package `sqlite3-sys v0.18.0`
-    ... which satisfies dependency `sqlite3-sys = "^0.18"` of package `sqlite v0.37.0`
-    ... which satisfies dependency `sqlite = "^0.37.0"` of package `grammers-session v0.8.0`
-    ... which satisfies dependency `grammers-session = "^0.8.0"` of package `tg-telegram v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram)`
-versions that meet the requirements `^0.7` are: 0.7.2, 0.7.1, 0.7.0
-
-package `sqlite3-src` links to the native library `sqlite3`, but it conflicts with a previous package which links to `sqlite3` as well:
-package `libsqlite3-sys v0.41.0`
-    ... which satisfies dependency `libsqlite3-sys = "^0.41.0"` of package `rusqlite v0.44.0`
-    ... which satisfies dependency `rusqlite = "^0.44.0"` of package `tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)`
-    ... which satisfies path dependency `tg-store` (locked to 0.1.0) of package `tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)`
-note: only one package in the dependency graph may specify the same links value to ensure that only one copy of a native library is linked in the final binary
-for more information, see https://doc.rust-lang.org/cargo/reference/resolver.html#links
-help: try to adjust your dependencies so that only one package uses the `links = "sqlite3"` value
-
-failed to select a version for `sqlite3-src` which could resolve this conflict
+[1m[92m     Locking[0m 80 packages to highest compatible versions
+[1m[92m      Adding[0m adler2 v2.0.1
+[1m[92m      Adding[0m aes v0.8.4
+[1m[92m      Adding[0m android_system_properties v0.1.7
+[1m[92m      Adding[0m block-buffer v0.10.4
+[1m[92m      Adding[0m block2 v0.6.2
+[1m[92m      Adding[0m bumpalo v3.20.4
+[1m[92m      Adding[0m cfg_aliases v0.2.2
+[1m[92m      Adding[0m chrono v0.4.46
+[1m[92m      Adding[0m cipher v0.4.4
+[1m[92m      Adding[0m core-foundation-sys v0.8.7
+[1m[92m      Adding[0m cpufeatures v0.2.17
+[1m[92m      Adding[0m crc32fast v1.5.6
+[1m[92m      Adding[0m crypto-common v0.1.7
+[1m[92m      Adding[0m ctr v0.9.2
+[1m[92m      Adding[0m digest v0.10.7
+[1m[92m      Adding[0m dispatch2 v0.3.1
+[1m[92m      Adding[0m flate2 v1.1.11
+[1m[92m      Adding[0m generic-array v0.14.7 [1m[33m(available: v0.14.9)[0m
+[1m[92m      Adding[0m getrandom v0.2.17
+[1m[92m      Adding[0m glass_pumpkin v1.9.1
+[1m[92m      Adding[0m grammers-client v0.8.0 [1m[33m(available: v0.8.1)[0m
+[1m[92m      Adding[0m grammers-crypto v0.8.0
+[1m[92m      Adding[0m grammers-mtproto v0.8.0
+[1m[92m      Adding[0m grammers-mtsender v0.8.0 [1m[33m(available: v0.8.1)[0m
+[1m[92m      Adding[0m grammers-session v0.8.0 [1m[33m(available: v0.12.0)[0m
+[1m[92m      Adding[0m grammers-tl-gen v0.8.0
+[1m[92m      Adding[0m grammers-tl-parser v1.2.2
+[1m[92m      Adding[0m grammers-tl-types v0.8.0
+[1m[92m      Adding[0m hmac v0.12.1
+[1m[92m      Adding[0m iana-time-zone v0.1.65
+[1m[92m      Adding[0m iana-time-zone-haiku v0.1.2
+[1m[92m      Adding[0m inout v0.1.4
+[1m[92m      Adding[0m js-sys v0.3.107
+[1m[92m      Adding[0m locate-locale v0.2.0
+[1m[92m      Adding[0m md5 v0.8.1
+[1m[92m      Adding[0m mime_guess v2.0.5
+[1m[92m      Adding[0m miniz_oxide v0.9.1
+[1m[92m      Adding[0m nix v0.31.4
+[1m[92m      Adding[0m num-bigint v0.4.8
+[1m[92m      Adding[0m num-integer v0.1.47
+[1m[92m      Adding[0m num-traits v0.2.19
+[1m[92m      Adding[0m objc2 v0.6.5
+[1m[92m      Adding[0m objc2-cloud-kit v0.3.2
+[1m[92m      Adding[0m objc2-core-data v0.3.2
+[1m[92m      Adding[0m objc2-core-foundation v0.3.2
+[1m[92m      Adding[0m objc2-core-graphics v0.3.2
+[1m[92m      Adding[0m objc2-core-image v0.3.2
+[1m[92m      Adding[0m objc2-core-location v0.3.2
+[1m[92m      Adding[0m objc2-core-text v0.3.2
+[1m[92m      Adding[0m objc2-encode v4.1.0
+[1m[92m      Adding[0m objc2-foundation v0.3.2
+[1m[92m      Adding[0m objc2-io-surface v0.3.2
+[1m[92m      Adding[0m objc2-quartz-core v0.3.2
+[1m[92m      Adding[0m objc2-ui-kit v0.3.2
+[1m[92m      Adding[0m objc2-user-notifications v0.3.2
+[1m[92m      Adding[0m os_info v3.15.0
+[1m[92m      Adding[0m pbkdf2 v0.12.2
+[1m[92m      Adding[0m rand v0.8.8
+[1m[92m      Adding[0m rand_core v0.6.4
+[1m[92m      Adding[0m rustversion v1.0.23
+[1m[92m      Adding[0m sha1 v0.10.7
+[1m[92m      Adding[0m sha2 v0.10.9
+[1m[92m      Adding[0m simd-adler32 v0.3.10
+[1m[92m      Adding[0m sqlite v0.37.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/vendor/sqlite)
+[1m[92m      Adding[0m subtle v2.6.1
+[1m[92m      Adding[0m unicase v2.10.0
+[1m[92m      Adding[0m version_check v0.9.5
+[1m[92m      Adding[0m wasm-bindgen v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-macro v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-macro-support v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-shared v0.2.130
+[1m[92m      Adding[0m winapi v0.3.9
+[1m[92m      Adding[0m winapi-i686-pc-windows-gnu v0.4.0
+[1m[92m      Adding[0m winapi-x86_64-pc-windows-gnu v0.4.0
+[1m[92m      Adding[0m windows-core v0.62.2
+[1m[92m      Adding[0m windows-implement v0.60.2
+[1m[92m      Adding[0m windows-interface v0.59.3
+[1m[92m      Adding[0m windows-result v0.4.1
+[1m[92m      Adding[0m windows-strings v0.5.1
+[1m[92m      Adding[0m zlib-rs v0.6.9
+[1m[92mnote[0m: pass `--verbose` to see 2 unchanged dependencies behind latest
+[1m[91merror[0m: cannot update the lock file /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/Cargo.lock because --locked was passed to prevent this
+help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
 [1m[92m    Updating[0m crates.io index
-[1m[91merror[0m: failed to select a version for `sqlite3-src`.
-    ... required by package `sqlite3-sys v0.18.0`
-    ... which satisfies dependency `sqlite3-sys = "^0.18"` of package `sqlite v0.37.0`
-    ... which satisfies dependency `sqlite = "^0.37.0"` of package `grammers-session v0.8.0`
-    ... which satisfies dependency `grammers-session = "^0.8.0"` of package `tg-telegram v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram)`
-versions that meet the requirements `^0.7` are: 0.7.2, 0.7.1, 0.7.0
-
-package `sqlite3-src` links to the native library `sqlite3`, but it conflicts with a previous package which links to `sqlite3` as well:
-package `libsqlite3-sys v0.41.0`
-    ... which satisfies dependency `libsqlite3-sys = "^0.41.0"` of package `rusqlite v0.44.0`
-    ... which satisfies dependency `rusqlite = "^0.44.0"` of package `tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)`
-    ... which satisfies path dependency `tg-store` (locked to 0.1.0) of package `tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)`
-note: only one package in the dependency graph may specify the same links value to ensure that only one copy of a native library is linked in the final binary
-for more information, see https://doc.rust-lang.org/cargo/reference/resolver.html#links
-help: try to adjust your dependencies so that only one package uses the `links = "sqlite3"` value
-
-failed to select a version for `sqlite3-src` which could resolve this conflict
+[1m[92m     Locking[0m 80 packages to highest compatible versions
+[1m[92m      Adding[0m adler2 v2.0.1
+[1m[92m      Adding[0m aes v0.8.4
+[1m[92m      Adding[0m android_system_properties v0.1.7
+[1m[92m      Adding[0m block-buffer v0.10.4
+[1m[92m      Adding[0m block2 v0.6.2
+[1m[92m      Adding[0m bumpalo v3.20.4
+[1m[92m      Adding[0m cfg_aliases v0.2.2
+[1m[92m      Adding[0m chrono v0.4.46
+[1m[92m      Adding[0m cipher v0.4.4
+[1m[92m      Adding[0m core-foundation-sys v0.8.7
+[1m[92m      Adding[0m cpufeatures v0.2.17
+[1m[92m      Adding[0m crc32fast v1.5.6
+[1m[92m      Adding[0m crypto-common v0.1.7
+[1m[92m      Adding[0m ctr v0.9.2
+[1m[92m      Adding[0m digest v0.10.7
+[1m[92m      Adding[0m dispatch2 v0.3.1
+[1m[92m      Adding[0m flate2 v1.1.11
+[1m[92m      Adding[0m generic-array v0.14.7 [1m[33m(available: v0.14.9)[0m
+[1m[92m      Adding[0m getrandom v0.2.17
+[1m[92m      Adding[0m glass_pumpkin v1.9.1
+[1m[92m      Adding[0m grammers-client v0.8.0 [1m[33m(available: v0.8.1)[0m
+[1m[92m      Adding[0m grammers-crypto v0.8.0
+[1m[92m      Adding[0m grammers-mtproto v0.8.0
+[1m[92m      Adding[0m grammers-mtsender v0.8.0 [1m[33m(available: v0.8.1)[0m
+[1m[92m      Adding[0m grammers-session v0.8.0 [1m[33m(available: v0.12.0)[0m
+[1m[92m      Adding[0m grammers-tl-gen v0.8.0
+[1m[92m      Adding[0m grammers-tl-parser v1.2.2
+[1m[92m      Adding[0m grammers-tl-types v0.8.0
+[1m[92m      Adding[0m hmac v0.12.1
+[1m[92m      Adding[0m iana-time-zone v0.1.65
+[1m[92m      Adding[0m iana-time-zone-haiku v0.1.2
+[1m[92m      Adding[0m inout v0.1.4
+[1m[92m      Adding[0m js-sys v0.3.107
+[1m[92m      Adding[0m locate-locale v0.2.0
+[1m[92m      Adding[0m md5 v0.8.1
+[1m[92m      Adding[0m mime_guess v2.0.5
+[1m[92m      Adding[0m miniz_oxide v0.9.1
+[1m[92m      Adding[0m nix v0.31.4
+[1m[92m      Adding[0m num-bigint v0.4.8
+[1m[92m      Adding[0m num-integer v0.1.47
+[1m[92m      Adding[0m num-traits v0.2.19
+[1m[92m      Adding[0m objc2 v0.6.5
+[1m[92m      Adding[0m objc2-cloud-kit v0.3.2
+[1m[92m      Adding[0m objc2-core-data v0.3.2
+[1m[92m      Adding[0m objc2-core-foundation v0.3.2
+[1m[92m      Adding[0m objc2-core-graphics v0.3.2
+[1m[92m      Adding[0m objc2-core-image v0.3.2
+[1m[92m      Adding[0m objc2-core-location v0.3.2
+[1m[92m      Adding[0m objc2-core-text v0.3.2
+[1m[92m      Adding[0m objc2-encode v4.1.0
+[1m[92m      Adding[0m objc2-foundation v0.3.2
+[1m[92m      Adding[0m objc2-io-surface v0.3.2
+[1m[92m      Adding[0m objc2-quartz-core v0.3.2
+[1m[92m      Adding[0m objc2-ui-kit v0.3.2
+[1m[92m      Adding[0m objc2-user-notifications v0.3.2
+[1m[92m      Adding[0m os_info v3.15.0
+[1m[92m      Adding[0m pbkdf2 v0.12.2
+[1m[92m      Adding[0m rand v0.8.8
+[1m[92m      Adding[0m rand_core v0.6.4
+[1m[92m      Adding[0m rustversion v1.0.23
+[1m[92m      Adding[0m sha1 v0.10.7
+[1m[92m      Adding[0m sha2 v0.10.9
+[1m[92m      Adding[0m simd-adler32 v0.3.10
+[1m[92m      Adding[0m sqlite v0.37.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/vendor/sqlite)
+[1m[92m      Adding[0m subtle v2.6.1
+[1m[92m      Adding[0m unicase v2.10.0
+[1m[92m      Adding[0m version_check v0.9.5
+[1m[92m      Adding[0m wasm-bindgen v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-macro v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-macro-support v0.2.130
+[1m[92m      Adding[0m wasm-bindgen-shared v0.2.130
+[1m[92m      Adding[0m winapi v0.3.9
+[1m[92m      Adding[0m winapi-i686-pc-windows-gnu v0.4.0
+[1m[92m      Adding[0m winapi-x86_64-pc-windows-gnu v0.4.0
+[1m[92m      Adding[0m windows-core v0.62.2
+[1m[92m      Adding[0m windows-implement v0.60.2
+[1m[92m      Adding[0m windows-interface v0.59.3
+[1m[92m      Adding[0m windows-result v0.4.1
+[1m[92m      Adding[0m windows-strings v0.5.1
+[1m[92m      Adding[0m zlib-rs v0.6.9
+[1m[92mnote[0m: pass `--verbose` to see 2 unchanged dependencies behind latest
 ```
 
