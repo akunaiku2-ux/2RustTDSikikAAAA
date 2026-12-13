@@ -1255,6 +1255,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "tg-chunk",
+ "tg-crypto",
  "tg-stream",
  "thiserror",
  "tokio",
