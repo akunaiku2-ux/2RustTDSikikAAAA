@@ -229,7 +229,7 @@ impl<W: Write> Sealer<W> {
     ///
     /// Returns [`CryptoError::KeyLength`] for a wrong key length and
     /// [`CryptoError::Io`] when the header cannot be written.
-    pub fn new(sink: W, key: &Key, plaintext_len: u64) -> Result<Self, CryptoError> {
+    pub fn new(mut sink: W, key: &Key, plaintext_len: u64) -> Result<Self, CryptoError> {
         let chunk_size = DEFAULT_CHUNK_SIZE as usize;
         let mut file_uuid = [0u8; 16];
         rand::rng().fill_bytes(&mut file_uuid);
