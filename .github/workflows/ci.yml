@@ -74,6 +74,25 @@ jobs:
         run: |
           test -f Cargo.lock || cargo generate-lockfile
           cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+      - name: Gradle retry helper
+        # A fresh runner downloads the plugin marker and every dependency on each
+        # run; a brief network hiccup then fails the whole job. Retry the
+        # invocation, which is cheap because Gradle caches within the run.
+        run: |
+          cat > "$GITHUB_WORKSPACE/ci-gradle.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -o pipefail
+          log="$1"; shift
+          for attempt in 1 2 3; do
+            if "$@" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
       - name: Format
         run: |
           set -o pipefail
@@ -111,12 +130,12 @@ jobs:
       - name: Kotlin JVM unit tests
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest 2>&1 | tee "$CI_LOG_DIR/gradle-test.log"
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$CI_LOG_DIR/gradle-test.log" gradle :app:testDebugUnitTest
         working-directory: android
       - name: Android lint
         run: |
           set -o pipefail
-          gradle :app:lintDebug 2>&1 | tee "$CI_LOG_DIR/gradle-lint.log"
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$CI_LOG_DIR/gradle-lint.log" gradle :app:lintDebug
         working-directory: android
       - name: Upload job log
         if: always()
@@ -151,6 +170,25 @@ jobs:
         run: |
           test -f Cargo.lock || cargo generate-lockfile
           cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+      - name: Gradle retry helper
+        # A fresh runner downloads the plugin marker and every dependency on each
+        # run; a brief network hiccup then fails the whole job. Retry the
+        # invocation, which is cheap because Gradle caches within the run.
+        run: |
+          cat > "$GITHUB_WORKSPACE/ci-gradle.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -o pipefail
+          log="$1"; shift
+          for attempt in 1 2 3; do
+            if "$@" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
       - name: Install cargo-deny
         run: cargo install cargo-deny --version 0.22.3 --locked
       - name: Install cargo-audit
@@ -193,6 +231,25 @@ jobs:
         run: |
           test -f Cargo.lock || cargo generate-lockfile
           cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+      - name: Gradle retry helper
+        # A fresh runner downloads the plugin marker and every dependency on each
+        # run; a brief network hiccup then fails the whole job. Retry the
+        # invocation, which is cheap because Gradle caches within the run.
+        run: |
+          cat > "$GITHUB_WORKSPACE/ci-gradle.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -o pipefail
+          log="$1"; shift
+          for attempt in 1 2 3; do
+            if "$@" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
       - name: Build rust cdylib
         run: |
           set -o pipefail
@@ -207,17 +264,17 @@ jobs:
       - name: Assemble debug APK
         run: |
           set -o pipefail
-          gradle :app:assembleDebug 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/assemble.log"
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$GITHUB_WORKSPACE/ci-logs/assemble.log" gradle :app:assembleDebug
         working-directory: android
       - name: Kotlin JVM unit tests
         run: |
           set -o pipefail
-          gradle :app:testDebugUnitTest 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/gradle-test.log"
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$GITHUB_WORKSPACE/ci-logs/gradle-test.log" gradle :app:testDebugUnitTest
         working-directory: android
       - name: Android lint
         run: |
           set -o pipefail
-          gradle :app:lintDebug 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/gradle-lint.log"
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$GITHUB_WORKSPACE/ci-logs/gradle-lint.log" gradle :app:lintDebug
         working-directory: android
       - name: Upload APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
