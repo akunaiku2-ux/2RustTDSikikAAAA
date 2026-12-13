@@ -204,7 +204,7 @@ pub fn seal_with_chunk_size(
 ///
 /// let key = Key::generate();
 /// let mut out = Vec::new();
-/// let mut sealer = Sealer::new(&mut out, &key, 12).unwrap();
+/// let mut sealer = Sealer::new(&mut out, &key, 11).unwrap();
 /// sealer.write(b"hello ").unwrap();
 /// sealer.write(b"world").unwrap();
 /// sealer.finish().unwrap();
