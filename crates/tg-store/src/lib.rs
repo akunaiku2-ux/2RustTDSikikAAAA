@@ -21,7 +21,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use rusqlite::{params, Connection, OptionalExtension};
 
 /// Current schema version, stored in `PRAGMA user_version`.
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS files (
@@ -54,6 +54,16 @@ CREATE TABLE IF NOT EXISTS oplog (
     at      INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS oplog_path ON oplog(path);
+CREATE TABLE IF NOT EXISTS outbox (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    op         TEXT    NOT NULL,
+    path       TEXT    NOT NULL,
+    attempts   INTEGER NOT NULL DEFAULT 0,
+    last_error TEXT,
+    created_at INTEGER NOT NULL,
+    not_before INTEGER
+);
+CREATE INDEX IF NOT EXISTS outbox_due ON outbox(not_before, created_at);
 "#;
 
 /// Errors from the index.
@@ -71,6 +81,12 @@ pub enum StoreError {
     /// A negative size or count was supplied.
     #[error("negative value: {0}")]
     Negative(i64),
+    /// An `outbox.op` column held a value outside [`OutboxOp`].
+    #[error("invalid outbox operation {0}")]
+    BadOutboxOp(String),
+    /// An outbox path was empty.
+    #[error("empty outbox path")]
+    EmptyPath,
 }
 
 /// Whether the local state matches the Telegram channel.
@@ -108,6 +124,73 @@ impl SyncState {
             other => Err(StoreError::BadSyncState(other)),
         }
     }
+}
+
+/// Unix milliseconds now.
+pub fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as i64)
+        .unwrap_or(0)
+}
+
+/// A queued local change (`docs/SYNC_SPEC.md` §2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OutboxOp {
+    /// Upload a local file.
+    Upload,
+    /// Delete a file on both sides.
+    Delete,
+    /// Rename a file.
+    Rename,
+    /// Create a folder.
+    Mkdir,
+}
+
+impl OutboxOp {
+    /// The stored text.
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Upload => "upload",
+            Self::Delete => "delete",
+            Self::Rename => "rename",
+            Self::Mkdir => "mkdir",
+        }
+    }
+
+    /// Reads a stored text.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::BadOutboxOp`] for anything else.
+    pub fn parse(value: &str) -> Result<Self, StoreError> {
+        match value {
+            "upload" => Ok(Self::Upload),
+            "delete" => Ok(Self::Delete),
+            "rename" => Ok(Self::Rename),
+            "mkdir" => Ok(Self::Mkdir),
+            other => Err(StoreError::BadOutboxOp(other.to_owned())),
+        }
+    }
+}
+
+/// One queued change.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct OutboxEntry {
+    /// Row id.
+    pub id: i64,
+    /// The operation.
+    pub op: OutboxOp,
+    /// Drive path the operation concerns.
+    pub path: String,
+    /// Attempts already made.
+    pub attempts: i64,
+    /// Last failure, if any.
+    pub last_error: Option<String>,
+    /// Creation time, unix milliseconds.
+    pub created_at: i64,
+    /// Earliest retry time, unix milliseconds; `None` means immediately due.
+    pub not_before: Option<i64>,
 }
 
 /// A file as stored: encrypted blobs plus plaintext metadata.
@@ -467,6 +550,120 @@ impl Store {
             .map_err(StoreError::from)
     }
 
+    /// Queues a local change and returns its id.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::EmptyPath`] for an empty path.
+    pub fn push_outbox(&self, op: OutboxOp, path: &str) -> Result<i64, StoreError> {
+        if path.is_empty() {
+            return Err(StoreError::EmptyPath);
+        }
+        self.conn.execute(
+            "INSERT INTO outbox (op, path, attempts, created_at) VALUES (?1, ?2, 0, ?3)",
+            params![op.as_str(), path, now_ms()],
+        )?;
+        Ok(self.conn.last_insert_rowid())
+    }
+
+    /// Every queued change, oldest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::BadOutboxOp`] when a stored operation is unknown.
+    pub fn outbox(&self, limit: i64) -> Result<Vec<OutboxEntry>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, op, path, attempts, last_error, created_at, not_before
+             FROM outbox ORDER BY created_at, id LIMIT ?1",
+        )?;
+        let mut rows = stmt.query(params![limit])?;
+        let mut entries = Vec::new();
+        while let Some(row) = rows.next()? {
+            entries.push(read_outbox_row(row)?);
+        }
+        Ok(entries)
+    }
+
+    /// Queued changes whose retry deadline has passed, oldest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::BadOutboxOp`] when a stored operation is unknown.
+    pub fn due_outbox(&self, now: i64, limit: i64) -> Result<Vec<OutboxEntry>, StoreError> {
+        let mut stmt = self.conn.prepare(
+            "SELECT id, op, path, attempts, last_error, created_at, not_before
+             FROM outbox WHERE not_before IS NULL OR not_before <= ?1
+             ORDER BY created_at, id LIMIT ?2",
+        )?;
+        let mut rows = stmt.query(params![now, limit])?;
+        let mut entries = Vec::new();
+        while let Some(row) = rows.next()? {
+            entries.push(read_outbox_row(row)?);
+        }
+        Ok(entries)
+    }
+
+    /// Number of queued changes.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the count cannot be read.
+    pub fn outbox_count(&self) -> Result<i64, StoreError> {
+        self.conn
+            .query_row("SELECT COUNT(*) FROM outbox", [], |row| row.get(0))
+            .map_err(StoreError::from)
+    }
+
+    /// Records a failed attempt: increments `attempts`, stores the error and the
+    /// next retry deadline.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the row cannot be updated.
+    pub fn outbox_mark_failed(
+        &self,
+        id: i64,
+        error: &str,
+        not_before: i64,
+    ) -> Result<(), StoreError> {
+        self.conn.execute(
+            "UPDATE outbox SET attempts = attempts + 1, last_error = ?1, not_before = ?2
+             WHERE id = ?3",
+            params![error, not_before, id],
+        )?;
+        Ok(())
+    }
+
+    /// Sets the retry deadline without touching the attempt count, used when a
+    /// change becomes due for a reason other than a failure.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the row cannot be updated.
+    pub fn outbox_set_not_before(
+        &self,
+        id: i64,
+        not_before: Option<i64>,
+    ) -> Result<(), StoreError> {
+        self.conn.execute(
+            "UPDATE outbox SET not_before = ?1 WHERE id = ?2",
+            params![not_before, id],
+        )?;
+        Ok(())
+    }
+
+    /// Drops a queued change once Telegram confirmed it. Removing an id that is
+    /// already gone is a no-op.
+    ///
+    /// # Errors
+    ///
+    /// Returns [`StoreError::Sqlite`] if the row cannot be deleted.
+    pub fn outbox_done(&self, id: i64) -> Result<(), StoreError> {
+        self.conn
+            .execute("DELETE FROM outbox WHERE id = ?1", params![id])?;
+        Ok(())
+    }
+
     /// Deletes a file and its parts.
     pub fn delete_file(&self, id: i64) -> Result<(), StoreError> {
         self.conn
@@ -532,6 +729,19 @@ impl Store {
 
         Ok(issues)
     }
+}
+
+fn read_outbox_row(row: &rusqlite::Row<'_>) -> Result<OutboxEntry, StoreError> {
+    let raw: String = row.get(1)?;
+    Ok(OutboxEntry {
+        id: row.get(0)?,
+        op: OutboxOp::parse(&raw)?,
+        path: row.get(2)?,
+        attempts: row.get(3)?,
+        last_error: row.get(4)?,
+        created_at: row.get(5)?,
+        not_before: row.get(6)?,
+    })
 }
 
 fn row_to_file(row: &rusqlite::Row<'_>) -> rusqlite::Result<FileRow> {
@@ -963,5 +1173,140 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let _ = std::fs::remove_file(format!("{}-wal", path.display()));
         let _ = std::fs::remove_file(format!("{}-shm", path.display()));
+    }
+
+    #[test]
+    fn outbox_starts_empty() {
+        let store = Store::open_in_memory().unwrap();
+        assert_eq!(store.outbox_count().unwrap(), 0);
+        assert!(store.outbox(10).unwrap().is_empty());
+        assert!(store.due_outbox(now_ms(), 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn outbox_entries_are_returned_oldest_first() {
+        let store = Store::open_in_memory().unwrap();
+        let first = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
+        let second = store.push_outbox(OutboxOp::Delete, "b.bin").unwrap();
+
+        let entries = store.outbox(10).unwrap();
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries[0].id, first);
+        assert_eq!(entries[1].id, second);
+        assert!(second > first);
+        assert_eq!(entries[0].op, OutboxOp::Upload);
+        assert_eq!(entries[0].path, "a.bin");
+        assert_eq!(entries[0].attempts, 0);
+        assert!(entries[0].last_error.is_none());
+        assert!(entries[0].not_before.is_none());
+        assert_eq!(entries[1].op, OutboxOp::Delete);
+    }
+
+    #[test]
+    fn outbox_rejects_an_empty_path() {
+        let store = Store::open_in_memory().unwrap();
+        assert!(matches!(
+            store.push_outbox(OutboxOp::Rename, "").unwrap_err(),
+            StoreError::EmptyPath
+        ));
+        assert_eq!(store.outbox_count().unwrap(), 0);
+    }
+
+    #[test]
+    fn due_outbox_skips_a_future_deadline() {
+        let store = Store::open_in_memory().unwrap();
+        let immediate = store.push_outbox(OutboxOp::Upload, "now.bin").unwrap();
+        let later = store.push_outbox(OutboxOp::Upload, "later.bin").unwrap();
+        store
+            .outbox_set_not_before(later, Some(now_ms() + 60_000))
+            .unwrap();
+
+        let due = store.due_outbox(now_ms(), 10).unwrap();
+        assert_eq!(
+            due.iter().map(|entry| entry.id).collect::<Vec<_>>(),
+            vec![immediate]
+        );
+        // The deferred entry is still queued, just not due.
+        assert_eq!(store.outbox(10).unwrap().len(), 2);
+        assert_eq!(store.outbox_count().unwrap(), 2);
+    }
+
+    #[test]
+    fn a_deadline_exactly_now_is_due() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store.push_outbox(OutboxOp::Mkdir, "folder").unwrap();
+        let now = now_ms();
+        store.outbox_set_not_before(id, Some(now)).unwrap();
+        assert_eq!(store.due_outbox(now, 10).unwrap().len(), 1);
+    }
+
+    #[test]
+    fn mark_failed_counts_attempts_and_stores_the_error() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
+        let deadline = now_ms() + 1_000;
+        store
+            .outbox_mark_failed(id, "FLOOD_WAIT_30", deadline)
+            .unwrap();
+        store
+            .outbox_mark_failed(id, "FLOOD_WAIT_30", deadline)
+            .unwrap();
+
+        let entry = store.outbox(10).unwrap().remove(0);
+        assert_eq!(entry.attempts, 2);
+        assert_eq!(entry.last_error.as_deref(), Some("FLOOD_WAIT_30"));
+        assert_eq!(entry.not_before, Some(deadline));
+        assert!(store.due_outbox(now_ms(), 10).unwrap().is_empty());
+    }
+
+    #[test]
+    fn done_removes_the_entry_and_is_idempotent() {
+        let store = Store::open_in_memory().unwrap();
+        let id = store.push_outbox(OutboxOp::Upload, "a.bin").unwrap();
+        store.outbox_done(id).unwrap();
+        assert_eq!(store.outbox_count().unwrap(), 0);
+        store.outbox_done(id).unwrap();
+        assert_eq!(store.outbox_count().unwrap(), 0);
+    }
+
+    #[test]
+    fn outbox_limit_is_honoured() {
+        let store = Store::open_in_memory().unwrap();
+        for index in 0..5 {
+            store
+                .push_outbox(OutboxOp::Upload, &format!("f{index}.bin"))
+                .unwrap();
+        }
+        assert_eq!(store.outbox(2).unwrap().len(), 2);
+        assert_eq!(store.due_outbox(now_ms(), 3).unwrap().len(), 3);
+    }
+
+    #[test]
+    fn outbox_op_round_trips_through_its_stored_text() {
+        for op in [
+            OutboxOp::Upload,
+            OutboxOp::Delete,
+            OutboxOp::Rename,
+            OutboxOp::Mkdir,
+        ] {
+            assert_eq!(OutboxOp::parse(op.as_str()).unwrap(), op);
+        }
+        assert!(OutboxOp::parse("nope").is_err());
+    }
+
+    #[test]
+    fn an_unknown_outbox_op_is_reported_not_guessed() {
+        let store = Store::open_in_memory().unwrap();
+        store
+            .conn
+            .execute(
+                "INSERT INTO outbox (op, path, attempts, created_at) VALUES ('bogus', 'x', 0, 0)",
+                [],
+            )
+            .unwrap();
+        assert!(matches!(
+            store.outbox(10).unwrap_err(),
+            StoreError::BadOutboxOp(_)
+        ));
     }
 }
