@@ -1231,7 +1231,9 @@ dependencies = [
  "tg-chunk",
  "tg-core-keys",
  "tg-core-types",
+ "tg-store",
  "tg-transfer",
+ "thiserror",
  "uniffi",
 ]
 
