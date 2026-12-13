@@ -1,0 +1,11 @@
+[package]
+name = "sqlite"
+version = "0.37.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+publish = false
+description = "Unused stand-in for the sqlite crate, patched out of grammers-session"
+
+[lib]
+name = "sqlite"
+path = "lib.rs"

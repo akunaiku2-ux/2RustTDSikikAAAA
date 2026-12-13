@@ -34,6 +34,13 @@ tg-transfer = { path = "crates/tg-transfer", version = "0.1.0" }
 tg-store = { path = "crates/tg-store", version = "0.1.0" }
 uniffi = "0.33.0"
 
+[patch.crates-io]
+# grammers-session depends on the `sqlite` crate unconditionally, but the app
+# only uses its file session. The real crate links a second native sqlite3,
+# which cargo rejects next to rusqlite's bundled libsqlite3-sys. The stand-in
+# keeps the unused native dependency out of the build.
+sqlite = { path = "vendor/sqlite" }
+
 [workspace.lints.rust]
 # `forbid` is absolute and cannot be relaxed per crate, so the FFI crate uses
 # `deny` + a local allow instead. Pure crates keep `#![forbid(unsafe_code)]`.
