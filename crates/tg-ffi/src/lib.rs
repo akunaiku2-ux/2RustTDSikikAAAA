@@ -580,3 +580,129 @@ fn metadata_columns() -> Vec<String> {
     .map(|tag| std::str::from_utf8(tag).expect("ascii tags").to_owned())
     .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn digest(byte: u8) -> String {
+        std::iter::repeat(byte)
+            .take(64)
+            .map(|value| format!("{value:02x}"))
+            .collect()
+    }
+
+    fn new_file(size: i64, part_count: i64, mtime: i64) -> NewStoredFile {
+        NewStoredFile {
+            name_blob: vec![1, 2, 3],
+            path_blob: vec![4, 5, 6],
+            size,
+            mtime,
+            sha256: digest(0xaa),
+            part_count,
+            wrapped_key: vec![7, 8, 9],
+        }
+    }
+
+    #[test]
+    fn index_round_trips_a_file() {
+        let handle = IndexHandle::open_memory();
+        assert_eq!(handle.count().unwrap(), 0);
+        let id = handle.insert_file(new_file(1_000, 1, 42)).unwrap();
+        assert!(id > 0);
+        assert_eq!(handle.count().unwrap(), 1);
+
+        let files = handle.list_files().unwrap();
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].id, id);
+        assert_eq!(files[0].size, 1_000);
+        assert_eq!(files[0].part_count, 1);
+        assert_eq!(files[0].sha256, digest(0xaa));
+        assert_eq!(files[0].sync_state, StoredSyncState::Pending);
+
+        handle.set_sync_state(id, StoredSyncState::Synced).unwrap();
+        assert_eq!(
+            handle.list_files().unwrap()[0].sync_state,
+            StoredSyncState::Synced
+        );
+
+        let parts = handle.parts(id).unwrap();
+        assert!(parts.is_empty());
+        handle.set_part_message(id, 0, 555).unwrap();
+        assert!(handle.parts(id).unwrap().is_empty(), "no part rows exist");
+
+        handle.delete_file(id).unwrap();
+        assert_eq!(handle.count().unwrap(), 0);
+    }
+
+    #[test]
+    fn index_rejects_a_missing_row() {
+        let handle = IndexHandle::open_memory();
+        assert!(handle.set_sync_state(999, StoredSyncState::Synced).is_err());
+        assert!(handle.delete_file(999).is_ok(), "deleting a missing row is a no-op");
+    }
+
+    #[test]
+    fn index_fsck_reports_missing_parts() {
+        let handle = IndexHandle::open_memory();
+        handle.insert_file(new_file(1_000, 2, 1)).unwrap();
+        let issues = handle.fsck().unwrap();
+        assert!(
+            issues
+                .iter()
+                .any(|issue| matches!(issue, FsckIssue::MissingParts { expected: 2, actual: 0, .. }))
+        );
+    }
+
+    #[test]
+    fn index_lists_newest_first() {
+        let handle = IndexHandle::open_memory();
+        let first = handle.insert_file(new_file(10, 1, 1_000)).unwrap();
+        let second = handle.insert_file(new_file(20, 1, 2_000)).unwrap();
+        let ids: Vec<i64> = handle.list_files().unwrap().iter().map(|f| f.id).collect();
+        assert_eq!(ids, vec![second, first]);
+    }
+
+    #[test]
+    fn oplog_appends_and_reads_in_order() {
+        let handle = IndexHandle::open_memory();
+        let seq = handle
+            .append_oplog("upload".to_owned(), "a/b".to_owned(), Some("{}".to_owned()))
+            .unwrap();
+        assert!(seq >= 1);
+        let entries = handle.oplog_after(0, 10).unwrap();
+        assert_eq!(entries.len(), 1);
+        assert_eq!(entries[0].kind, "upload");
+        assert_eq!(entries[0].path, "a/b");
+        assert_eq!(handle.oplog_after(seq, 10).unwrap().len(), 0);
+    }
+
+    #[test]
+    fn metadata_round_trips_through_the_bridge() {
+        let key = vec![0x5au8; tg_core_keys::KEY_LEN];
+        let blob = seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec())
+            .expect("sealed");
+        let plain = open_metadata(blob, key, 7, "name".to_owned()).expect("opened");
+        assert_eq!(plain, b"clip.mp4".to_vec());
+    }
+
+    #[test]
+    fn metadata_rejects_a_wrong_row_or_column() {
+        let key = vec![0x5au8; tg_core_keys::KEY_LEN];
+        let blob = seal_metadata(key.clone(), 7, "name".to_owned(), b"clip.mp4".to_vec())
+            .expect("sealed");
+        assert!(open_metadata(blob.clone(), key.clone(), 8, "name".to_owned()).is_none());
+        assert!(open_metadata(blob, key, 7, "path".to_owned()).is_none());
+    }
+
+    #[test]
+    fn metadata_columns_match_the_core_tags() {
+        assert_eq!(metadata_columns(), vec!["name", "path", "mime"]);
+    }
+
+    #[test]
+    fn a_short_index_key_is_rejected() {
+        assert!(seal_metadata(vec![0u8; 3], 1, "name".to_owned(), vec![1]).is_none());
+        assert!(open_metadata(vec![0u8; 40], vec![0u8; 3], 1, "name".to_owned()).is_none());
+    }
+}
