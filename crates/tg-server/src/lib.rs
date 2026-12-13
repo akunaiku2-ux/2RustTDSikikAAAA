@@ -26,11 +26,11 @@ use axum::http::{header, HeaderMap, HeaderValue, Method, Request, StatusCode};
 use axum::response::{IntoResponse, Response};
 use axum::routing::get;
 use axum::Router;
+use tg_chunk::Manifest;
+use tg_stream::{plan_response, ChunkRead, STATUS_RANGE_NOT_SATISFIABLE};
 use tokio::net::TcpListener;
 use tokio::sync::mpsc;
 use tokio_stream::wrappers::ReceiverStream;
-use tg_chunk::Manifest;
-use tg_stream::{plan_response, ChunkRead, STATUS_RANGE_NOT_SATISFIABLE};
 
 /// Where the server binds by default: loopback, ephemeral port.
 pub const LOOPBACK: &str = "127.0.0.1:0";
@@ -189,7 +189,9 @@ async fn serve_file(
     let manifest = match state.content.manifest(&id) {
         Ok(manifest) => manifest,
         Err(ServerError::UnknownFile(_)) => return StatusCode::NOT_FOUND.into_response(),
-        Err(error) => return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
+        Err(error) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
+        }
     };
     let plan = plan_response(
         &manifest,
@@ -204,7 +206,11 @@ async fn serve_file(
     let body = stream_body(state.content.clone(), id, plan.reads);
     let mut response = Response::new(body);
     *response.status_mut() = StatusCode::from_u16(plan.status).unwrap_or(StatusCode::OK);
-    apply_headers(response.headers_mut(), &plan.content_length.to_string(), plan.content_range);
+    apply_headers(
+        response.headers_mut(),
+        &plan.content_length.to_string(),
+        plan.content_range,
+    );
     response
 }
 
@@ -216,7 +222,9 @@ async fn serve_head(
     let manifest = match state.content.manifest(&id) {
         Ok(manifest) => manifest,
         Err(ServerError::UnknownFile(_)) => return StatusCode::NOT_FOUND.into_response(),
-        Err(error) => return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response(),
+        Err(error) => {
+            return (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()).into_response()
+        }
     };
     let plan = plan_response(
         &manifest,
@@ -229,7 +237,11 @@ async fn serve_head(
     }
     let mut response = Response::new(Body::empty());
     *response.status_mut() = StatusCode::from_u16(plan.status).unwrap_or(StatusCode::OK);
-    apply_headers(response.headers_mut(), &plan.content_length.to_string(), plan.content_range);
+    apply_headers(
+        response.headers_mut(),
+        &plan.content_length.to_string(),
+        plan.content_range,
+    );
     response
 }
 
@@ -281,10 +293,7 @@ fn stream_body(content: Arc<dyn Content>, id: String, reads: Vec<ChunkRead>) -> 
                 Err(error) => {
                     let message = error.to_string();
                     let _ = sender
-                        .send(Err(std::io::Error::new(
-                            std::io::ErrorKind::Other,
-                            message,
-                        )))
+                        .send(Err(std::io::Error::new(std::io::ErrorKind::Other, message)))
                         .await;
                     return;
                 }
@@ -292,9 +301,7 @@ fn stream_body(content: Arc<dyn Content>, id: String, reads: Vec<ChunkRead>) -> 
             let start = (read.send_start - read.read_start) as usize;
             let end = (read.send_end - read.read_start) as usize;
             if sender
-                .send(Ok(axum::body::Bytes::copy_from_slice(
-                    &bytes[start..end],
-                )))
+                .send(Ok(axum::body::Bytes::copy_from_slice(&bytes[start..end])))
                 .await
                 .is_err()
             {
@@ -422,7 +429,10 @@ mod tests {
     }
 
     fn router() -> Router {
-        let source = Memory::new(manifest(8 * 1024 * 1024, 4 * 1024 * 1024), data(8 * 1024 * 1024));
+        let source = Memory::new(
+            manifest(8 * 1024 * 1024, 4 * 1024 * 1024),
+            data(8 * 1024 * 1024),
+        );
         Server::new(source, Config::loopback(TOKEN)).router()
     }
 
@@ -487,7 +497,10 @@ mod tests {
             value(&response, header::CONTENT_LENGTH).as_deref(),
             Some("8388608")
         );
-        assert_eq!(value(&response, header::ACCEPT_RANGES).as_deref(), Some("bytes"));
+        assert_eq!(
+            value(&response, header::ACCEPT_RANGES).as_deref(),
+            Some("bytes")
+        );
         assert_eq!(body_of(response).await, data(8 * 1024 * 1024));
     }
 
@@ -502,7 +515,10 @@ mod tests {
             value(&response, header::CONTENT_RANGE).as_deref(),
             Some("bytes 100-199/8388608")
         );
-        assert_eq!(value(&response, header::CONTENT_LENGTH).as_deref(), Some("100"));
+        assert_eq!(
+            value(&response, header::CONTENT_LENGTH).as_deref(),
+            Some("100")
+        );
         let expected = data(8 * 1024 * 1024)[100..200].to_vec();
         assert_eq!(body_of(response).await, expected);
     }
@@ -533,7 +549,10 @@ mod tests {
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
-        assert_eq!(value(&response, header::CONTENT_LENGTH).as_deref(), Some("20"));
+        assert_eq!(
+            value(&response, header::CONTENT_LENGTH).as_deref(),
+            Some("20")
+        );
         let all = data(8 * 1024 * 1024);
         assert_eq!(body_of(response).await, all[4_194_300..4_194_320].to_vec());
     }
@@ -541,11 +560,7 @@ mod tests {
     #[tokio::test]
     async fn unsatisfiable_range_is_416() {
         let response = router()
-            .oneshot(get_request(
-                "/files/file-1",
-                TOKEN,
-                Some("bytes=99999999-"),
-            ))
+            .oneshot(get_request("/files/file-1", TOKEN, Some("bytes=99999999-")))
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::RANGE_NOT_SATISFIABLE);
@@ -585,7 +600,10 @@ mod tests {
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::OK);
-        assert_eq!(value(&response, header::CONTENT_LENGTH).as_deref(), Some("0"));
+        assert_eq!(
+            value(&response, header::CONTENT_LENGTH).as_deref(),
+            Some("0")
+        );
         assert_eq!(body_of(response).await, Vec::<u8>::new());
     }
 
@@ -680,5 +698,4 @@ mod tests {
             .expect("header terminator");
         raw[split + 4..].to_vec()
     }
-
 }
