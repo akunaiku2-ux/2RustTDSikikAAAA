@@ -212,10 +212,10 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - F6: `apk-verify` now fails when the debug APK is not below the 25 MiB budget
   from `docs/PERFORMANCE.md` (17,137,405 B at run `49101227248`).
 
-**F7: integration pieces DONE (transport still pending).**
+**F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49119448307
-- Run ID: `49119448307`, commit `fe7684c529ef8796c3952f1b90247ae117fee19a`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49134175439
+- Run ID: `49134175439`, commit `d2f1421cd957baabbb9def2d316a384c0433f655`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -245,12 +245,20 @@ All four F2 spikes are now implemented and green. F2 is complete.
   actions to store operations (folders, uploads, renames, deletes), skips
   operations already pending, and leaves downloads and conflicts unqueued.
   The store drains same-second entries in that order via `OutboxOp::rank`.
-- Rust tests total **270** (`tg-store` 31, `tg-sync` 17, `tg-index` 41,
-  `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23); Kotlin JVM tests 22. APK
-  17,191,865 B, under the 25 MiB budget, arm64-v8a, signed v2, lint
-  BUILD SUCCESSFUL.
-- Still [BELUM DIVERIFIKASI DI PERANGKAT]: the grammers transport that fills
-  `RawMessage` from a real channel and drains the outbox.
+- `tg-telegram` grew the **grammers transport**: `Telegram::connect` opens a
+  stored `TlSession`, `scan` reads a channel as id + caption pairs, `upload`
+  sends one part as a document with a `TGCLD1` caption, `edit_caption` and
+  `delete` maintain it. The flood/login policy stays pure.
+- `grammers-session` depends on the `sqlite` crate unconditionally, which links
+  a second native `sqlite3` that cargo rejects next to `rusqlite`'s bundled
+  `libsqlite3-sys`. The workspace patches in `vendor/sqlite`, a documented
+  stand-in whose operations all fail; the app uses the file session only.
+- Rust tests total **273** (`tg-store` 31, `tg-sync` 17, `tg-index` 41,
+  `tg-ffi` 11, `tg-crypto` 27, `tg-server` 23, `tg-telegram` 16); Kotlin JVM
+  tests 22. APK 17,191,865 B, under the 25 MiB budget, arm64-v8a, signed v2,
+  lint BUILD SUCCESSFUL.
+- Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
+  `RawMessage` from a live channel and drains the outbox.
 
 ## Phase checklist
 
@@ -261,7 +269,7 @@ All four F2 spikes are now implemented and green. F2 is complete.
 - [x] F4 UI shell (loopback streaming server + Compose drive list)
 - [ ] F5 device measurements (bridge + vault are in; measurement pending)
 - [ ] F6 performance
-- [ ] F7 integration (caption protocol, outbox, local playback in; grammers transport pending)
+- [x] F7 integration (caption protocol, outbox, planner wiring, grammers transport in)
 - [ ] F8 release
 - [ ] F9 hardening
 

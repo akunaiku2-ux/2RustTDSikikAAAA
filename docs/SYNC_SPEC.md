@@ -138,6 +138,9 @@ Implemented by `tg_index::repair` with `ScanScope`.
 
 ## 7. Flood and rate limits
 
+- The transport is `tg_telegram::transport` over `grammers-client`: it performs
+  one RPC and reports the error, while the retry decision stays in the pure
+  policy above (`parse_flood_wait`, `FloodPolicy`).
 - Every Telegram RPC goes through a retry policy that sleeps on `FLOOD_WAIT_x`
   using the parsed `x` seconds, clamped to 1..3600, plus 10–20 % jitter.
 - `PEER_FLOOD` stops the outbox for the account; it is not retried per item.

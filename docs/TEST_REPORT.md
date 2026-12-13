@@ -35,20 +35,20 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-store` | 31 | ok | 0.02 s |
 | `tg-stream` | 18 | ok | 0.00 s |
 | `tg-sync` | 17 | ok | 0.00 s |
-| `tg-telegram` | 13 | ok | 0.00 s |
+| `tg-telegram` | 16 | ok | 0.00 s |
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 11 | ok | 0.00 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **270** | | |
+| **total** | **273** | | |
 
-Run `49119448307`, commit `fe7684c529ef8796c3952f1b90247ae117fee19a`. Log:
-`reports/49119448307.md`.
+Run `49134175439`, commit `d2f1421cd957baabbb9def2d316a384c0433f655`. Log:
+`reports/49134175439.md`.
 
 Per-crate timings: `tg-chunk` 22, `tg-core-keys` 23 (10.85 s),
 `tg-core-types` 15, `tg-crypto` 27 (13.52 s), `tg-ffi` 11 (0.01 s),
 `tg-index` 41 (0.01 s), `tg-pool` 8, `tg-server` 23 (0.65 s), `tg-store` 31
-(0.02 s), `tg-stream` 18, `tg-sync` 17, `tg-telegram` 13, `tg-transfer` 21 →
-**270** Rust tests; Kotlin JVM 22.
+(0.02 s), `tg-stream` 18, `tg-sync` 17, `tg-telegram` 16, `tg-transfer` 21 →
+**273** Rust tests; Kotlin JVM 22.
 
 ## Kotlin results
 

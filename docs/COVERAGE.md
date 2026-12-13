@@ -14,14 +14,14 @@ Run: `cargo test --workspace --locked` in CI `verify`.
 | `tg-chunk` | 22 | part planning (zero/small/exact/non-multiple/contiguity), MTProto chunk planning, whole-file chunk coverage, part-index lookup, SHA-256 known vector, incremental hasher, manifest JSON round trip, `chunks_for_part`, part-count/empty-name/overlong-name/size/gap/hash/version/JSON rejection, zero-size manifest |
 | `tg-transfer` | 21 | chunk counts, per-part byte accounting (including a partial last chunk), resume step planning, multi-part ordering, agreement with `tg-chunk` geometry, state machine legal/illegal moves, terminal/slot predicates, per-kind concurrency limits, slot release, duplicate/empty-name rejection, unknown-id and illegal-transition rejection, chunk recording + auto-complete, queue removal only when not running |
 | `tg-stream` | 18 | 200/206/416 selection, `Content-Range`/`Content-Length`, whole-file reads, single-chunk seek, cross-chunk intersection, open-ended and suffix ranges, over-long suffix, unsatisfiable (past EOF, reversed, zero suffix), malformed and multipart fallback, zero-size file with and without a header, part-window filtering, last-part addressing, ordered non-overlapping reads, exact byte coverage |
-| `tg-telegram` | 13 | `FLOOD_WAIT_X` / `FLOOD_PREMIUM_WAIT_X` parsing, flood-wait override, exponential backoff, cap, clamped jitter, give-up threshold, phone validation, happy login path, passwordless login, invalid phone, illegal transitions, terminal states, `Failed` reachable from any active state |
+| `tg-telegram` | 16 | `FLOOD_WAIT_X` / `FLOOD_PREMIUM_WAIT_X` parsing, flood-wait override, exponential backoff, cap, clamped jitter, give-up threshold, phone validation, happy login path, passwordless login, invalid phone, illegal transitions, terminal states, `Failed` reachable from any active state; transport: an RPC failure keeps its message, an io failure is labeled, a channel message keeps the join key and caption |
 | `tg-pool` | 8 | least-loaded selection, rotation on ties, eligibility filter, reservation/release, saturation, upload/download independence, empty pool |
 | `tg-sync` | 17 | all eight `Status` values, folder-before-file ordering, upload-before-download ordering, mass-delete guard, conflict never auto-resolved; outbox: action→op mapping (download/conflict skipped), a plan queued folders-then-uploads, re-planning appends nothing, a conflict queues nothing |
 | `tg-store` | 31 | schema creation and `user_version`, insert/get/list/count, sync-state round trip and bad values, part replace/list, message-id recording, oplog append/read, delete cascade, `fsck` (missing parts, orphan part, bad sync state), negative rejection; outbox: empty, oldest-first, empty path, deferred deadline, deadline == now, `mark_failed` attempt count and error, idempotent `done`, limit, op round trip, same-second rank ordering, unknown op reported |
 | `tg-index` | 41 | empty snapshot, confirmed/unconfirmed/missing/mismatch (size, digest, both), orphan channel part, declared-vs-actual part count, empty file, wrong part count for the size, size sum, negative size and count, bad digest, deterministic ordering, scan gaps/duplicates/non-zero-based, live `Store` facade, `verify()` against an empty channel; captions: round trip, path containing the separator, another app's caption, missing fields, empty path, negative and non-numeric counts, bad digest, `scan_messages` skip/error split, empty listing, caption→part, parsed view fed to `scan_issues`; repair: complete scan clears a missing message, partial scan defers, mismatch/inconsistent mark Error, clean report and unconfirmed/orphan cause no write, no row is deleted, one file marked once |
 | `tg-server` | 23 | token required on `/health` and file routes, missing/wrong token, unknown id, 200 full stream, 206 with `Content-Range`/`Content-Length`, suffix range, range spanning a chunk and a part, 416, HEAD headers without a body, zero-length empty file, empty file with a range, short chunk as a stream error, manifest failure as 500, query-string token rejected, loopback ephemeral bind, a real socket round trip; `FileContent`: envelope streamed over a socket (full, ranged, suffix), unknown id 404, single-part manifest verifies, direct chunk reads, wrong key, bad envelope |
 | `tg-ffi` | 11 | store bridge: open/count/list, insert + parts, sync state, message id, oplog ordering, delete, `fsck` missing parts, newest-first order, metadata round trip, wrong row/column, column tags, short key; outbox: push/list/count round trip, empty path rejected |
-| **total** | **270** | |
+| **total** | **273** | |
 
 ## Kotlin JVM tests
 
@@ -36,9 +36,11 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Not covered yet
 
-- No test talks to Telegram: `tg-telegram` covers only the flood-backoff and
-  login state policy, and the caption protocol is tested against parsed
-  strings. Real MTProto behaviour is [BELUM DIVERIFIKASI DI PERANGKAT] until F7.
+- No test talks to Telegram: `tg-telegram` covers the flood-backoff, the login
+  state policy and the transport's pure error/mapping types; the `grammers`
+  calls are compiled but never exercised without an account. The caption
+  protocol is tested against parsed strings. Real MTProto behaviour is
+  [BELUM DIVERIFIKASI DI PERANGKAT].
 - No Android Keystore interaction yet: the vault unwraps the master key on the
   Kotlin side and passes it in. [BELUM DIVERIFIKASI DI PERANGKAT]
 - `tg-server` has a local `FileContent` source and an in-memory test source; a
@@ -54,8 +56,13 @@ Run: `gradle :app:testDebugUnitTest` in CI `verify` and `android-debug`.
 
 ## Evidence
 
-- Run `49119448307` (commit `fe7684c529ef8796c3952f1b90247ae117fee19a`),
-  conclusion `success` (all five jobs): **270 Rust tests** plus Kotlin
+- Run `49134175439` (commit `d2f1421cd957baabbb9def2d316a384c0433f655`),
+  conclusion `success` (all five jobs): **273 Rust tests** plus Kotlin
+  `FormatTest` 5/5, `DriveUiStateTest` 5/5, `StoredFileMapperTest` 5/5,
+  `ProfilerTest` 7/7. APK 17,191,865 B, budget 26,214,400 B. Log:
+  `reports/49134175439.md`.
+- Earlier green run `49119448307` (commit
+  `fe7684c529ef8796c3952f1b90247ae117fee19a`): **270 Rust tests**.
   `FormatTest` 5/5, `DriveUiStateTest` 5/5, `StoredFileMapperTest` 5/5,
   `ProfilerTest` 7/7. APK 17,191,865 B, budget 26,214,400 B. Log:
   `reports/49119448307.md`.

@@ -25,10 +25,23 @@ be listed in `docs/LICENSE-NOTES.md`.
 The APK target is < 25–35 MB (INTI 19). Every dependency added after F0 must
 report its effect on the APK size in `docs/PERFORMANCE.md`.
 
+## Patched dependencies
+
+`grammers-session` 0.8.0 depends on the `sqlite` crate unconditionally. That
+crate links a second native `sqlite3`, and cargo rejects two packages with
+`links = "sqlite3"` in one graph — `rusqlite`'s bundled `libsqlite3-sys` already
+claims it. The app only uses grammers' file session, so `[patch.crates-io]`
+replaces `sqlite` with `vendor/sqlite`, a stand-in whose operations all fail.
+Rule 4 is satisfied by *removing* a native build, not adding one.
+
 ## Current direct dependencies
 
 | Dependency | Version | Why | Licence |
 | --- | --- | --- | --- |
 | `uniffi` | 0.33.0 | Rust↔Kotlin bridge | MPL-2.0 |
+| `grammers-client` | 0.8.0 | MTProto/Telegram transport (`tg-telegram`) | MIT OR Apache-2.0 |
+| `grammers-mtsender` | 0.8.0 | sender pool used by the transport | MIT OR Apache-2.0 |
+| `grammers-session` | 0.8.0 | file session storage | MIT OR Apache-2.0 |
+| `sqlite` (patched) | 0.37.0 | replaced by `vendor/sqlite`; unused | MIT OR Apache-2.0 |
 | `net.java.dev.jna:jna` | 5.13.0 | required by UniFFI Kotlin bindings | Apache-2.0/LGPL-2.1 (dual) |
 | AndroidX / Compose / Material 3 | see `libs.versions.toml` | UI | Apache-2.0 |
