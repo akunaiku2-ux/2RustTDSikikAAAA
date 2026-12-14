@@ -469,8 +469,10 @@ jobs:
     timeout-minutes: 15
     needs: [verify, rust-supply-chain, android-debug, android-release, apk-verify]
     # Always runs on push, including when a build job failed, so the logs of the
-    # failing job reach the branch even if that job never uploaded them.
-    if: always() && github.event_name == 'push'
+    # failing job reach the branch even if that job never uploaded them. Manual
+    # dispatch records the same report, which is how the main-only jobs
+    # (android-release) can be inspected from a working branch.
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     permissions:
       contents: write
     steps:

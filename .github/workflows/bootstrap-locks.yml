@@ -104,6 +104,11 @@ jobs:
           else:
               print("aapt2 component already present")
           PY
+          # 2b) The release variant resolves R8 and the resource shrinker,
+          #     which the debug tasks never touch. Record those artifacts the
+          #     same way, or `ci.yml`'s android-release job fails verification.
+          gradle --write-verification-metadata sha256 :app:assembleRelease 2>&1 \
+            | tee -a "$GITHUB_WORKSPACE/bootstrap.log"
           # 3) Build the real tasks from a cold cache so anything still missing
           #    surfaces here instead of in CI.
           gradle :app:assembleDebug :app:testDebugUnitTest :app:lintDebug 2>&1 \
