@@ -31,6 +31,7 @@ cross-checked for `aarch64-linux-android`.
 | `tg-ffi` | UniFFI surface | done F0 |
 | `uniffi-bindgen` | workspace-local binding generator | done F0 |
 | `tg-server` | loopback HTTP streaming server (127.0.0.1, random port + token); `FileContent` over a local envelope | done F4, F7 |
+| `tg-backup` | passphrase-sealed master-key backup: `tgcloud-backup-<ts>.tgclouddb` name protocol, read/write | done F7 |
 | `tg-cache` | LRU caches, quotas | planned F4 |
 | `tg-backup` | automatic backup | planned F5 |
 | `tg-fetch` | HTTP(S) link download | planned F6 |

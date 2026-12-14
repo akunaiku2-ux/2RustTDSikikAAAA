@@ -214,8 +214,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49161915170
-- Run ID: `49161915170`, commit `cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49216075945
+- Run ID: `49216075945`, commit `3e17ae44a98bac5feeedd7302e176acae44a4713`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -287,10 +287,21 @@ All four F2 spikes are now implemented and green. F2 is complete.
   Telegram transport behind the app's FFI yet, so the service resolves to
   `SyncController.None` and stops at once — the loop, the scheduling and the
   trigger (started when an upload is queued) are the delivered part.
-- Rust tests total **294** (`tg-crypto` 32, `tg-store` 34, `tg-sync` 28,
-  `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16) plus one
-  `Sealer` doctest; Kotlin JVM tests 34. APK 17,215,304 B, under the 25 MiB
-  budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
+- §7 backup is now a crate: `tg-backup` owns the
+  `tgcloud-backup-<timestamp>.tgclouddb` name protocol (so the app can find its
+  own backup among every other document in the channel) and the read/write
+  helpers around `tg_core_keys::seal_backup`. `is_backup_name` only accepts a
+  numeric timestamp between the prefix and suffix, so a foreign document can
+  never be mistaken for a backup. A test asserts the written file contains no
+  plaintext master.
+- `tg-sync::upload` can seal a byte range: `prepare_part_at` seeks to a part's
+  offset, and `next_part` picks the lowest-index part with no confirmed message.
+  The read window is capped at the remaining part bytes, so a source holding
+  more than one part cannot overrun the envelope length.
+- Rust tests total **307** (`tg-backup` 8, `tg-crypto` 32, `tg-store` 34,
+  `tg-sync` 33, `tg-index` 43, `tg-ffi` 11, `tg-server` 23, `tg-telegram` 16)
+  plus one `Sealer` doctest; Kotlin JVM tests 34. APK 17,215,304 B, under the
+  25 MiB budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
 

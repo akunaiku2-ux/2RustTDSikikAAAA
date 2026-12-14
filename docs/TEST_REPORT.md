@@ -16,15 +16,16 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49161915170
-- Run ID: `49161915170`
-- Commit: `cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49216075945
+- Run ID: `49216075945`
+- Commit: `3e17ae44a98bac5feeedd7302e176acae44a4713`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify, report)
 
 ## Rust results
 
 | Crate | Tests | Result | Time |
 | --- | --- | --- | --- |
+| `tg-backup` | 8 | ok | 5.29 s |
 | `tg-chunk` | 22 | ok | 0.00 s |
 | `tg-core-keys` | 23 | ok | 14.18 s |
 | `tg-core-types` | 15 | ok | 0.00 s |
@@ -39,13 +40,13 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `tg-transfer` | 21 | ok | 0.00 s |
 | `tg-ffi` | 11 | ok | 0.01 s |
 | `uniffi-bindgen` | 0 | ok | — |
-| **total** | **294** | | |
+| **total** | **307** | | |
 
-Run `49161915170`, commit `cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`. Log:
-`reports/49161915170.md`. One doctest (`Sealer`) also passes.
+Run `49216075945`, commit `3e17ae44a98bac5feeedd7302e176acae44a4713`. Log:
+`reports/49216075945.md`. One doctest (`Sealer`) also passes.
 
-Prior green run `49158469151`, commit
-`c0ff26b096d1ca5d4e24da300629c1b005452863`: **294** Rust tests; Kotlin JVM 29.
+Prior green run `49161915170`, commit
+`cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`: **294** Rust tests; Kotlin JVM 34.
 
 ## Kotlin results
 

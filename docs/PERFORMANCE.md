@@ -7,6 +7,7 @@ not estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 
 | Measurement | Value | How |
 | --- | --- | --- |
+| `tg-backup` test suite (8 tests, each `write_backup`/`read_backup` pair runs Argon2id 64 MiB / t=3 / p=1) | 5.29 s | `reports/49216075945.md` |
 | `tg-crypto` test suite (32 tests, includes a 3×8 MiB multi-chunk round trip, 11 `ChunkReader` file tests and 5 streaming-`Sealer` tests) | 32.07 s | `reports/49155597455.md` (8.46 s in `49112958597`, 13.22 s in `49072796394`, 7.47 s in `49036539129` — CI runner variance; the streaming tests add three ~25 MiB allocations) |
 | `tg-core-keys` test suite (14 tests, each backup/wrap path runs Argon2id 64 MiB / t=3 / p=1) | 8.18 s | `reports/49076817679.md` (11.31 s in `49075172406`, 14.82 s in `49068922421`); implies ≈0.6 s per Argon2id derivation on a shared CI vCPU |
 | `tg-chunk` test suite (22 tests, includes 1.9 GB-range planning) | 0.00 s | `reports/49072796394.md`; planning is pure arithmetic |
