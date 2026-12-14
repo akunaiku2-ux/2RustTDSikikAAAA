@@ -1,6 +1,6 @@
 # STATUS
 
-Last updated: 2026-12-13.
+Last updated: 2026-12-14.
 
 ## F0 — skeleton: DONE (CI green)
 
@@ -306,6 +306,29 @@ All four F2 spikes are now implemented and green. F2 is complete.
   25 MiB budget, arm64-v8a, signed v2, lint BUILD SUCCESSFUL.
 - Still [BELUM DIVERIFIKASI DI PERANGKAT]: a real account run that fills
   `RawMessage` from a live channel and drains the outbox.
+
+**CI optimization DONE (caching, dedupe, release build).**
+
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49222353899
+- Run ID: `49222353899`, commit `caa55f86de3a4d31858bcefefcafd27f1d75f270`
+  (workflow dispatch)
+- Conclusion: `success` — `verify`, `rust-supply-chain`, `android-debug`,
+  `android-release`, `apk-verify`, `report`, 6m17s wall.
+- `Swatinem/rust-cache@v2` in every job that builds Rust. `rust-supply-chain`
+  fell from minutes to **14 s**: the `cargo-deny`/`cargo-audit` binaries and the
+  registry were already cached.
+- `ci.yml`'s `concurrency` group is keyed on
+  `github.head_ref || github.ref_name`, so a push to a branch and the
+  `pull_request` run it triggers share one group and the newer run cancels the
+  older. Observed directly: the push run for `e2d339f` was cancelled by the
+  dispatch run in the same group instead of building the same commit twice.
+- New `android-release` job builds the R8/minified APK on push to `main` and on
+  manual dispatch; `android-debug` covers pull requests and working branches.
+  Release APK **5,116,169 B** against the 17,215,304 B debug APK, arm64-v8a,
+  signed v2, secret scan clean.
+- `apk-verify` accepts whichever artifact the run produced; the `report` job now
+  also runs on `workflow_dispatch`, so a manual run of the main-only job leaves
+  its log on the branch.
 
 ## Phase checklist
 

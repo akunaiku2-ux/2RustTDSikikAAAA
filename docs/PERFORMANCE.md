@@ -18,10 +18,12 @@ not estimated. Device numbers are [BELUM DIVERIFIKASI DI PERANGKAT].
 | `tg-index` test suite (43 tests, includes a live in-memory `Store` reconcile, the caption protocol and `pending_uploads`) | 0.01 s | `reports/49155597455.md`; reconciler and caption parsing are pure |
 | `tg-server` test suite (23 tests, includes an 8 MiB stream, a real socket round trip and `FileContent` over an envelope file) | 0.54 s | `reports/49112958597.md`; dominated by the tokio runtime, not by I/O |
 | `tg-core-keys` test suite | 8.20 s | `reports/49084057487.md` (run-to-run range 8.18–14.82 s) |
+| Release APK size | 5,116,169 B (4.88 MiB) | `apk-verify.log`, run `49222353899`; `minifyReleaseWithR8` + `convertShrunkResourcesToBinaryRelease` + `optimizeReleaseResources` all ran. Signed with the debug key because `ANDROID_KEYSTORE_B64` is not configured in CI |
 | Debug APK size | 17,215,304 B (16.4 MiB) | `apk-verify.log`, run `49217084165` (17,196,345 B at `49158469151`; +18,959 B for the sync service and the picker) (17,191,865 B at `49134175439`; 17,138,685 B at `49112958597`; 14,636,965 B at `49088911309` when the F5 store bridge linked SQLite in). The grammers transport adds **0 B**: `tg-ffi` does not depend on `tg-telegram`, so it stays out of the APK |
-| `lib/arm64-v8a/libtg_ffi.so` | 3,295,488 B | `unzip -l` in `apk-verify.log`, run `49161915170` (544,864 B at F0; 3,291,008 B at `49134175439`; the drain loop, `Sealer` and `prepare_part` are not in `tg-ffi`) |
+| `lib/arm64-v8a/libtg_ffi.so` | 3,295,488 B | `unzip -l` in `apk-verify.log`, run `49222353899` (unchanged from `49161915170`; 544,864 B at F0; 3,291,008 B at `49134175439`; the drain loop, `Sealer` and `prepare_part` are not in `tg-ffi`) |
 | Cold `verify` job wall time | ~2.5–3 min | Actions run timings |
-| CI total (5 jobs) | ~5–6 min | Actions run timings |
+| `rust-supply-chain` wall time | 14 s | run `49222353899`, after `Swatinem/rust-cache@v2` (was minutes: `cargo install cargo-deny cargo-audit` dominated) |
+| CI total (6 jobs) | 6m17s | run `49222353899` (verify 5m23s, android-debug 4m37s, android-release 5m08s, apk-verify 40s, report 10s, supply-chain 14s) |
 
 The 10.56 s is dominated by the multi-chunk test allocating ~24 MiB and by
 release-mode-vs-debug-mode absence: tests run in debug, so this is an upper bound
