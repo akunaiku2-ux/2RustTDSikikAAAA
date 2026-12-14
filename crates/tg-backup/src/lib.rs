@@ -15,7 +15,7 @@
 
 use std::path::Path;
 
-use tg_core_keys::{KeyError, open_backup, seal_backup};
+use tg_core_keys::{open_backup, seal_backup, KeyError};
 use zeroize::Zeroizing;
 
 /// File-name prefix of a backup document.
@@ -107,7 +107,10 @@ pub fn read_backup(passphrase: &[u8], path: &Path) -> Result<Zeroizing<Vec<u8>>,
 ///
 /// Returns [`BackupError::BadName`] when `path`'s file name is not a backup
 /// name, plus everything [`read_backup`] can return.
-pub fn read_named_backup(passphrase: &[u8], path: &Path) -> Result<Zeroizing<Vec<u8>>, BackupError> {
+pub fn read_named_backup(
+    passphrase: &[u8],
+    path: &Path,
+) -> Result<Zeroizing<Vec<u8>>, BackupError> {
     let name = path
         .file_name()
         .and_then(|name| name.to_str())
