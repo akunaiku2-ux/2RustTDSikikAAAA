@@ -84,7 +84,14 @@ pub fn prepare_part(
     plaintext_len: u64,
     envelope_path: &Path,
 ) -> Result<PreparedPart, UploadError> {
-    prepare(source, key, drive_path, part_index, plaintext_len, envelope_path)
+    prepare(
+        source,
+        key,
+        drive_path,
+        part_index,
+        plaintext_len,
+        envelope_path,
+    )
 }
 
 /// Seals the `plaintext_len` bytes of `source` starting at `offset`.
@@ -108,7 +115,14 @@ pub fn prepare_part_at(
     envelope_path: &Path,
 ) -> Result<PreparedPart, UploadError> {
     source.seek(SeekFrom::Start(offset))?;
-    prepare(source, key, drive_path, part_index, plaintext_len, envelope_path)
+    prepare(
+        source,
+        key,
+        drive_path,
+        part_index,
+        plaintext_len,
+        envelope_path,
+    )
 }
 
 /// The part a file should upload next: the lowest index with no confirmed
@@ -341,7 +355,10 @@ mod tests {
 
         assert_eq!(part.size, len as u64);
         assert_eq!(part.sha256, tg_chunk::sha256_hex(expected));
-        assert_eq!(open(&std::fs::read(&path).unwrap(), &key).unwrap(), expected);
+        assert_eq!(
+            open(&std::fs::read(&path).unwrap(), &key).unwrap(),
+            expected
+        );
         assert_eq!(parse_caption(&part.caption).unwrap().part_index, 1);
         let _ = std::fs::remove_file(&path);
     }
@@ -375,11 +392,7 @@ mod tests {
 
     #[test]
     fn the_next_part_is_the_lowest_unconfirmed_index() {
-        let parts = vec![
-            part_row(0, Some(7)),
-            part_row(1, None),
-            part_row(2, None),
-        ];
+        let parts = vec![part_row(0, Some(7)), part_row(1, None), part_row(2, None)];
         assert_eq!(next_part(&parts).map(|part| part.part_index), Some(1));
     }
 
