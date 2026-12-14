@@ -10,12 +10,13 @@
 //! dry run and by a test.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 
 use tg_chunk::{Hasher, MTPROTO_CHUNK_SIZE};
 use tg_crypto::{CryptoError, Key, Sealer};
 use tg_index::{format_caption, CaptionError};
+use tg_store::PartRow;
 
 /// A part that has been sealed and is ready to send.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -83,7 +84,51 @@ pub fn prepare_part(
     plaintext_len: u64,
     envelope_path: &Path,
 ) -> Result<PreparedPart, UploadError> {
-    let result = prepare_part_inner(
+    prepare(source, key, drive_path, part_index, plaintext_len, envelope_path)
+}
+
+/// Seals the `plaintext_len` bytes of `source` starting at `offset`.
+///
+/// A part is a byte range of the local file, so an uploader seeks to
+/// [`PartSpec::start`] first. See [`prepare_part`] for the rest of the contract.
+///
+/// [`PartSpec::start`]: tg_chunk::PartSpec::start
+///
+/// # Errors
+///
+/// Returns [`UploadError::Io`] when the seek fails, plus everything
+/// [`prepare_part`] can return.
+pub fn prepare_part_at(
+    source: &mut (impl Read + Seek),
+    offset: u64,
+    key: &Key,
+    drive_path: &str,
+    part_index: i64,
+    plaintext_len: u64,
+    envelope_path: &Path,
+) -> Result<PreparedPart, UploadError> {
+    source.seek(SeekFrom::Start(offset))?;
+    prepare(source, key, drive_path, part_index, plaintext_len, envelope_path)
+}
+
+/// The part a file should upload next: the lowest index with no confirmed
+/// message. A part that already has a message id is done, so it is skipped.
+pub fn next_part(parts: &[PartRow]) -> Option<&PartRow> {
+    parts
+        .iter()
+        .filter(|part| part.message_id.is_none())
+        .min_by_key(|part| part.part_index)
+}
+
+fn prepare(
+    source: &mut dyn Read,
+    key: &Key,
+    drive_path: &str,
+    part_index: i64,
+    plaintext_len: u64,
+    envelope_path: &Path,
+) -> Result<PreparedPart, UploadError> {
+    let result = prepare_inner(
         source,
         key,
         drive_path,
@@ -98,8 +143,8 @@ pub fn prepare_part(
     result
 }
 
-fn prepare_part_inner(
-    source: &mut impl Read,
+fn prepare_inner(
+    source: &mut dyn Read,
     key: &Key,
     drive_path: &str,
     part_index: i64,
@@ -147,7 +192,7 @@ fn prepare_part_inner(
 /// Fills `window` completely, or returns the number of bytes before EOF.
 ///
 /// `Read::read` is allowed to return short reads, so one call is not enough.
-fn read_window(source: &mut impl Read, window: &mut [u8]) -> Result<usize, UploadError> {
+fn read_window(source: &mut dyn Read, window: &mut [u8]) -> Result<usize, UploadError> {
     let mut filled = 0usize;
     while filled < window.len() {
         let read = source.read(&mut window[filled..])?;
@@ -272,6 +317,92 @@ mod tests {
             }
         );
         let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_byte_range_is_sealed_from_the_middle_of_the_file() {
+        let key = Key::generate();
+        let data = sample(4 * MTPROTO_CHUNK_SIZE as usize);
+        let offset = MTPROTO_CHUNK_SIZE;
+        let len = 2 * MTPROTO_CHUNK_SIZE as usize + 7;
+        let expected = &data[offset as usize..offset as usize + len];
+        let path = temp_path("range");
+
+        let part = prepare_part_at(
+            &mut Cursor::new(&data),
+            offset,
+            &key,
+            "folder/clip.mp4",
+            1,
+            len as u64,
+            &path,
+        )
+        .unwrap();
+
+        assert_eq!(part.size, len as u64);
+        assert_eq!(part.sha256, tg_chunk::sha256_hex(expected));
+        assert_eq!(open(&std::fs::read(&path).unwrap(), &key).unwrap(), expected);
+        assert_eq!(parse_caption(&part.caption).unwrap().part_index, 1);
+        let _ = std::fs::remove_file(&path);
+    }
+
+    #[test]
+    fn a_range_past_the_end_is_a_short_read() {
+        let key = Key::generate();
+        let data = sample(1024);
+        let path = temp_path("range-short");
+
+        let error = prepare_part_at(
+            &mut Cursor::new(&data),
+            512,
+            &key,
+            "clip.mp4",
+            0,
+            4096,
+            &path,
+        )
+        .unwrap_err();
+
+        assert_eq!(
+            error,
+            UploadError::ShortRead {
+                expected: 4096,
+                actual: 512
+            }
+        );
+        assert!(!path.exists());
+    }
+
+    #[test]
+    fn the_next_part_is_the_lowest_unconfirmed_index() {
+        let parts = vec![
+            part_row(0, Some(7)),
+            part_row(1, None),
+            part_row(2, None),
+        ];
+        assert_eq!(next_part(&parts).map(|part| part.part_index), Some(1));
+    }
+
+    #[test]
+    fn the_next_part_ignores_input_order() {
+        let parts = vec![part_row(2, None), part_row(0, None), part_row(1, Some(9))];
+        assert_eq!(next_part(&parts).map(|part| part.part_index), Some(0));
+    }
+
+    #[test]
+    fn a_fully_confirmed_file_has_no_next_part() {
+        let parts = vec![part_row(0, Some(7)), part_row(1, Some(8))];
+        assert!(next_part(&parts).is_none());
+    }
+
+    fn part_row(part_index: i64, message_id: Option<i64>) -> PartRow {
+        PartRow {
+            file_id: 1,
+            part_index,
+            size: 1,
+            sha256: "ab".to_owned(),
+            message_id,
+        }
     }
 
     #[test]
