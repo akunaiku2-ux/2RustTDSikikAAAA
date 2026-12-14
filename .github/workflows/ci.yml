@@ -16,7 +16,12 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # `github.head_ref` is the PR's source branch, so a push to that branch and
+  # the pull_request run it triggers land in one group: the newer run cancels
+  # the older instead of the two building side by side. A plain `push: [main]`
+  # filter would be simpler, but it would also stop CI on `arena/**` and
+  # `agent/**`, where this repository actually does its work.
+  group: ci-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: true
 
 permissions:
@@ -67,6 +72,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - name: Prepare log dir
         run: mkdir -p "$CI_LOG_DIR"
       - name: Ensure lockfile
@@ -234,7 +241,10 @@ jobs:
   android-debug:
     name: android-debug (arm64-v8a)
     needs: changes
-    if: needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
+    # Debug APK on pull requests and on every working branch. A push to main
+    # builds the release APK instead (android-release below), so main never
+    # pays for two full builds.
+    if: (needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -243,6 +253,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - name: Prepare log dir
         run: mkdir -p "$GITHUB_WORKSPACE/ci-logs"
       - name: Ensure lockfile
@@ -312,10 +324,79 @@ jobs:
           path: ci-logs/
           if-no-files-found: warn
 
+  android-release:
+    name: android-release (arm64-v8a)
+    needs: changes
+    # The release APK is the artifact that ships: R8, resource shrinking and the
+    # release manifest are only exercised by this job, never by the debug
+    # build. Push to main and manual dispatch only.
+    if: (needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
+      - name: Prepare log dir
+        run: mkdir -p "$GITHUB_WORKSPACE/ci-logs"
+      - name: Ensure lockfile
+        run: |
+          test -f Cargo.lock || cargo generate-lockfile
+          cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+      - name: Gradle retry helper
+        run: |
+          cat > "$GITHUB_WORKSPACE/ci-gradle.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -o pipefail
+          log="$1"; shift
+          for attempt in 1 2 3 4 5; do
+            if "$@" 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
+      - name: Build rust cdylib
+        run: |
+          set -o pipefail
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build -p tg-ffi 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/cargo-ndk.log"
+      - name: Generate Kotlin bindings
+        run: |
+          set -o pipefail
+          cargo run -p uniffi-bindgen -- generate \
+            target/aarch64-linux-android/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/uniffi.log"
+      - name: Assemble release APK
+        run: |
+          set -o pipefail
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$GITHUB_WORKSPACE/ci-logs/assemble.log" gradle :app:assembleRelease
+        working-directory: android
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: apk-release
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-android-release
+          path: ci-logs/
+          if-no-files-found: warn
+
   apk-verify:
     name: apk-verify
-    needs: android-debug
-    if: needs.android-debug.result == 'success'
+    needs: [android-debug, android-release]
+    if: always() && (needs.android-debug.result == 'success' || needs.android-release.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -326,8 +407,10 @@ jobs:
       - name: Download APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          name: apk-debug
+          pattern: apk-*
           path: apk
+          merge-multiple: false
+          if-no-files-found: warn
       - uses: ./.github/actions/android-toolchain
       - name: Verify APK
         run: |
@@ -335,6 +418,7 @@ jobs:
           mkdir -p ci-logs
           {
             echo "## APK verification"
+            find apk -name '*.apk' -print
             APK="$(find apk -name '*.apk' | head -n1)"
             echo "apk: $APK"
             echo
@@ -349,7 +433,8 @@ jobs:
             ls -l "$APK"
             echo
             echo "### Size budget"
-            # docs/PERFORMANCE.md budgets the debug APK at < 25 MiB.
+            # docs/PERFORMANCE.md budgets the debug APK at < 25 MiB; the release
+            # APK is minified and must come in well under it too.
             BYTES="$(stat -c%s "$APK")"
             BUDGET=$((25 * 1024 * 1024))
             echo "bytes: $BYTES (budget $BUDGET)"
@@ -382,7 +467,7 @@ jobs:
     name: report
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [verify, rust-supply-chain, android-debug, apk-verify]
+    needs: [verify, rust-supply-chain, android-debug, android-release, apk-verify]
     # Always runs on push, including when a build job failed, so the logs of the
     # failing job reach the branch even if that job never uploaded them.
     if: always() && github.event_name == 'push'
@@ -413,6 +498,7 @@ jobs:
             echo "- verify: ${{ needs.verify.result }}"
             echo "- rust-supply-chain: ${{ needs.rust-supply-chain.result }}"
             echo "- android-debug: ${{ needs.android-debug.result }}"
+            echo "- android-release: ${{ needs.android-release.result }}"
             echo "- apk-verify: ${{ needs.apk-verify.result }}"
             echo
             echo "## Failing steps"

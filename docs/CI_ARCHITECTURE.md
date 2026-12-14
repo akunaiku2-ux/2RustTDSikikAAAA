@@ -7,7 +7,7 @@ third-party action is pinned to a full commit SHA.
 
 | File | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | push to `main`/`dev`/`agent/**`/`arena/**`, PR to `main`, manual | `changes`, `verify`, `rust-supply-chain`, `android-debug`, `apk-verify`, `report` |
+| `ci.yml` | push to `main`/`dev`/`agent/**`/`arena/**`, PR to `main`, manual | `changes`, `verify`, `rust-supply-chain`, `android-debug`, `android-release`, `apk-verify`, `report` |
 | `bootstrap-locks.yml` | push touching manifests, manual | `locks` (commits `Cargo.lock`, Gradle wrapper, verification metadata) |
 | `ref-inventory.yml` | manual | shallow-clones reference repos on the runner, uploads metadata only |
 | `code-audit.yml` | manual | runs the audit tool package, uploads summary |
@@ -25,8 +25,14 @@ third-party action is pinned to a full commit SHA.
   `cargo audit`.
 - **android-debug** — `cargo ndk -t arm64-v8a` builds `libtg_ffi.so`, UniFFI
   generates Kotlin bindings, Gradle assembles the debug APK, then lint + JVM
-  tests. Path-filtered through `dorny/paths-filter`.
-- **apk-verify** — asserts the APK contains only `arm64-v8a`, passes
+  tests. Path-filtered through `dorny/paths-filter`. Runs on pull requests and
+  on working branches; a push to `main` builds the release APK instead.
+- **android-release** — the same Rust/bindings pipeline followed by
+  `gradle :app:assembleRelease`. R8, resource shrinking and the release
+  manifest are only exercised here, so it runs on pushes to `main` and on
+  manual dispatch, never on pull requests.
+- **apk-verify** — takes whichever APK the run produced (`apk-debug` or
+  `apk-release`), asserts it contains only `arm64-v8a`, passes
   `zipalign -c -P 16 -v 4` and `apksigner verify`, reports size, scans for
   obvious secrets.
 - **report** — concatenates job log tails into `reports/<run_id>.md`, uploads
@@ -35,8 +41,16 @@ third-party action is pinned to a full commit SHA.
 ## Efficiency rules
 
 - `concurrency` cancels superseded runs; every job has `timeout-minutes`.
-- Rust and Gradle caches keyed on the lockfiles.
-- `android-debug`/`apk-verify` only run when Android/Rust paths change.
+- `ci.yml` keys its group on `github.head_ref || github.ref_name`, so a push to
+  a branch and the `pull_request` run it triggers share one group and the newer
+  run cancels the older. The other workflows key on `github.workflow` +
+  `github.ref`.
+- `Swatinem/rust-cache@v2` warms `~/.cargo` and `target/` in every job that
+  builds Rust; `gradle/actions/setup-gradle` (inside `android-toolchain`) owns
+  the Gradle cache. `bootstrap-locks` disables the Gradle cache on purpose so
+  verification metadata is generated from a cold resolve.
+- `android-debug`/`android-release`/`apk-verify` only run when Android/Rust
+  paths change.
 - Job logs are uploaded as artifacts and folded into `reports/` because the
   sandbox cannot download raw logs.
 
