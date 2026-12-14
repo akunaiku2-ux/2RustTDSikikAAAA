@@ -99,7 +99,15 @@ jobs:
           set -o pipefail
           log="$1"; shift
           for attempt in 1 2 3 4 5; do
-            if "$@" 2>&1 | tee "$log"; then
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -210,7 +218,15 @@ jobs:
           set -o pipefail
           log="$1"; shift
           for attempt in 1 2 3 4 5; do
-            if "$@" 2>&1 | tee "$log"; then
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -276,7 +292,15 @@ jobs:
           set -o pipefail
           log="$1"; shift
           for attempt in 1 2 3 4 5; do
-            if "$@" 2>&1 | tee "$log"; then
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -355,7 +379,15 @@ jobs:
           set -o pipefail
           log="$1"; shift
           for attempt in 1 2 3 4 5; do
-            if "$@" 2>&1 | tee "$log"; then
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
