@@ -172,7 +172,13 @@ fn prepare_inner(
     let mut read_total = 0u64;
 
     loop {
-        let filled = read_window(source, &mut window)?;
+        let remaining = plaintext_len - read_total;
+        if remaining == 0 {
+            break;
+        }
+        // Never read past the part: the source may hold more than one part.
+        let want = remaining.min(window.len() as u64) as usize;
+        let filled = read_window(source, &mut window[..want])?;
         if filled == 0 {
             break;
         }
