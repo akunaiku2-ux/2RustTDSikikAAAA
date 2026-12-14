@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/tg-backup",
     "crates/tg-core-types",
     "crates/tg-core-keys",
     "crates/tg-chunk",
