@@ -1,12 +1,12 @@
-# CI report run 49228247549
+# CI report run 49229232012
 
-- commit: `ec2892a25fe6d9885fc24e32104cef67bea023fc`
-- branch: `arena/4b26ca9c-2rusttdsikikaaaa`
-- event: workflow_dispatch
+- commit: `76f7b3d1728d2b8794c6fd4924448517dfcff4fc`
+- branch: `2/merge`
+- event: pull_request
 - verify: success
 - rust-supply-chain: success
 - android-debug: success
-- android-release: success
+- android-release: skipped
 - apk-verify: success
 
 ## Failing steps
@@ -15,18 +15,18 @@
 
 ## Test result lines
 ```
-ci-logs/ci-logs-verify/test.log:test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.17s
+ci-logs/ci-logs-verify/test.log:test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.95s
 ci-logs/ci-logs-verify/test.log:test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-ci-logs/ci-logs-verify/test.log:test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 12.45s
+ci-logs/ci-logs-verify/test.log:test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.34s
 ci-logs/ci-logs-verify/test.log:test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-ci-logs/ci-logs-verify/test.log:test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 22.36s
+ci-logs/ci-logs-verify/test.log:test result: ok. 32 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 29.43s
 ci-logs/ci-logs-verify/test.log:test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 ci-logs/ci-logs-verify/test.log:test result: ok. 43 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
 ci-logs/ci-logs-verify/test.log:test result: ok. 8 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-ci-logs/ci-logs-verify/test.log:test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s
-ci-logs/ci-logs-verify/test.log:test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+ci-logs/ci-logs-verify/test.log:test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+ci-logs/ci-logs-verify/test.log:test result: ok. 34 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
 ci-logs/ci-logs-verify/test.log:test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-ci-logs/ci-logs-verify/test.log:test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+ci-logs/ci-logs-verify/test.log:test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
 ci-logs/ci-logs-verify/test.log:test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -34,7 +34,7 @@ ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-ci-logs/ci-logs-verify/test.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+ci-logs/ci-logs-verify/test.log:test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
@@ -44,93 +44,6 @@ ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ci-logs/ci-logs-verify/test.log:test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
-```
-
-## ci-logs-android-release/assemble.log
-```
-Starting a Gradle Daemon (subsequent builds will be faster)
-> Task :app:preBuild UP-TO-DATE
-> Task :app:preReleaseBuild UP-TO-DATE
-> Task :app:mergeReleaseJniLibFolders
-> Task :app:mergeReleaseNativeLibs
-> Task :app:checkReleaseDuplicateClasses
-> Task :app:generateReleaseResources
-> Task :app:packageReleaseResources
-> Task :app:stripReleaseDebugSymbols
-> Task :app:processReleaseNavigationResources
-> Task :app:extractReleaseNativeSymbolTables
-> Task :app:javaPreCompileRelease
-> Task :app:parseReleaseLocalResources
-> Task :app:mergeReleaseArtProfile
-> Task :app:generateReleaseRFile
-> Task :app:checkReleaseAarMetadata
-> Task :app:mergeReleaseNativeDebugMetadata
-> Task :app:mapReleaseSourceSetPaths
-> Task :app:compileReleaseNavigationResources
-> Task :app:createReleaseCompatibleScreenManifests
-> Task :app:extractDeepLinksRelease
-> Task :app:processReleaseMainManifest
-> Task :app:processReleaseManifest
-> Task :app:extractProguardFiles
-> Task :app:mergeReleaseStartupProfile
-> Task :app:generateReleaseAssets UP-TO-DATE
-> Task :app:mergeReleaseAssets
-> Task :app:processReleaseManifestForPackage
-> Task :app:compressReleaseAssets
-> Task :app:extractReleaseVersionControlInfo
-> Task :app:mergeReleaseResources
-> Task :app:collectReleaseDependencies
-> Task :app:sdkReleaseDependencyData
-> Task :app:processReleaseResources
-> Task :app:validateSigningRelease
-> Task :app:writeReleaseAppMetadata
-> Task :app:writeReleaseSigningConfigVersions
-> Task :app:compileReleaseKotlin
-> Task :app:compileReleaseJavaWithJavac NO-SOURCE
-> Task :app:mergeReleaseGeneratedProguardFiles
-> Task :app:compressReleaseJavaRes
-> Task :app:mergeReleaseJavaResource
-> Task :app:expandReleaseArtProfileWildcards
-> Task :app:produceReleaseComposeMapping
-> Task :app:generateReleaseLintVitalReportModel
-> Task :app:reportReleaseComposeMappingErrors
-> Task :app:minifyReleaseWithR8
-> Task :app:lintVitalAnalyzeRelease
-> Task :app:lintVitalReportRelease
-> Task :app:lintVitalRelease
-> Task :app:mergeReleaseComposeMapping
-> Task :app:convertShrunkResourcesToBinaryRelease
-> Task :app:optimizeReleaseResources
-> Task :app:compileReleaseArtProfile
-> Task :app:packageRelease
-> Task :app:createReleaseApkListingFileRedirect
-> Task :app:assembleRelease
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797230216345.json
-
-BUILD SUCCESSFUL in 2m 54s
-51 actionable tasks: 51 executed
-```
-
-## ci-logs-android-release/cargo-ndk.log
-```
-    Building arm64-v8a (aarch64-linux-android)
-[1m[92m   Compiling[0m tg-core-types v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-types)
-[1m[92m   Compiling[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
-[1m[92m   Compiling[0m tg-chunk v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-chunk)
-[1m[92m   Compiling[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
-[1m[92m   Compiling[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
-[1m[92m   Compiling[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 6.99s
-     Copying libraries to /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/src/main/jniLibs
-```
-
-## ci-logs-android-release/uniffi.log
-```
-[1m[92m   Compiling[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.60s
-[1m[92m     Running[0m `target/debug/uniffi-bindgen generate target/aarch64-linux-android/debug/libtg_ffi.so --language kotlin --out-dir android/app/build/generated/uniffi/kotlin`
-Code generation complete, formatting with ktlint (use --no-format to disable)
-Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 ```
 
 ## ci-logs-android/assemble.log
@@ -144,8 +57,8 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:processDebugNavigationResources
 > Task :app:generateDebugAssets UP-TO-DATE
 > Task :app:javaPreCompileDebug
-> Task :app:mergeDebugAssets
 > Task :app:parseDebugLocalResources
+> Task :app:mergeDebugAssets
 > Task :app:compressDebugAssets
 > Task :app:generateDebugRFile
 > Task :app:generateDebugGlobalSynthetics
@@ -164,23 +77,23 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:extractDeepLinksDebug
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
-> Task :app:mergeDebugResources
 > Task :app:mergeDebugJniLibFolders
-> Task :app:processDebugManifestForPackage
+> Task :app:mergeDebugResources
 > Task :app:mergeDebugNativeLibs
-> Task :app:stripDebugDebugSymbols
-> Task :app:processDebugResources
 > Task :app:validateSigningDebug
-> Task :app:dexBuilderDebug
+> Task :app:processDebugManifestForPackage
+> Task :app:stripDebugDebugSymbols
 > Task :app:writeDebugAppMetadata
 > Task :app:writeDebugSigningConfigVersions
+> Task :app:processDebugResources
+> Task :app:dexBuilderDebug
 > Task :app:mergeProjectDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797230237930.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_6-1797230692512.json
 
-BUILD SUCCESSFUL in 2m 2s
+BUILD SUCCESSFUL in 2m 35s
 36 actionable tasks: 36 executed
 ```
 
@@ -193,7 +106,7 @@ BUILD SUCCESSFUL in 2m 2s
 [1m[92m   Compiling[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
 [1m[92m   Compiling[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
 [1m[92m   Compiling[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 10.06s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 15.42s
      Copying libraries to /home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/src/main/jniLibs
 ```
 
@@ -235,9 +148,9 @@ Wrote HTML report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/
 Wrote SARIF report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/build/reports/lint-results-debug.sarif
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_8-1797230358813.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_8-1797230842079.json
 
-BUILD SUCCESSFUL in 33s
+BUILD SUCCESSFUL in 36s
 27 actionable tasks: 9 executed, 18 up-to-date
 ```
 
@@ -264,8 +177,8 @@ BUILD SUCCESSFUL in 33s
 > Task :app:processDebugManifestForPackage UP-TO-DATE
 > Task :app:processDebugResources UP-TO-DATE
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
-> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:bundleDebugClassesToCompileJar
+> Task :app:bundleDebugClassesToRuntimeJar
 > Task :app:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :app:compressDebugJavaRes UP-TO-DATE
 > Task :app:compileDebugUnitTestKotlin
@@ -273,16 +186,16 @@ BUILD SUCCESSFUL in 33s
 > Task :app:compressDebugUnitTestJavaRes
 > Task :app:extractDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797230352925.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_7-1797230835441.json
 
-BUILD SUCCESSFUL in 5s
+BUILD SUCCESSFUL in 6s
 25 actionable tasks: 6 executed, 1 from cache, 18 up-to-date
 ```
 
 ## ci-logs-android/uniffi.log
 ```
 [1m[92m   Compiling[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 2.52s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 3.44s
 [1m[92m     Running[0m `target/debug/uniffi-bindgen generate target/aarch64-linux-android/debug/libtg_ffi.so --language kotlin --out-dir android/app/build/generated/uniffi/kotlin`
 Code generation complete, formatting with ktlint (use --no-format to disable)
 Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
@@ -291,9 +204,8 @@ Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFo
 ## ci-logs-apk/apk-verify.log
 ```
 ## APK verification
-apk/apk-release/app-release.apk
 apk/apk-debug/app-debug.apk
-apk: apk/apk-release/app-release.apk
+apk: apk/apk-debug/app-debug.apk
 
 ### ABI contents
      9952  1981-01-01 01:01   lib/arm64-v8a/libandroidx.graphics.path.so
@@ -302,14 +214,14 @@ apk: apk/apk-release/app-release.apk
 abis: arm64-v8a
 
 ### Size
--rw-r--r-- 1 runner runner 5116169 Dec 14 06:40 apk/apk-release/app-release.apk
+-rw-r--r-- 1 runner runner 17215304 Dec 14 06:48 apk/apk-debug/app-debug.apk
 
 ### Size budget
-bytes: 5116169 (budget 26214400)
+bytes: 17215304 (budget 26214400)
 
 ### zipalign
- 5006864 res/Qr.xml (OK - compressed)
- 5007312 resources.arsc (OK)
+17196023 kotlin/ranges/ranges.kotlin_builtins (OK - compressed)
+17197471 kotlin/reflect/reflect.kotlin_builtins (OK - compressed)
 Verification successful
 
 ### apksigner
@@ -573,18 +485,18 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m grammers-session v0.8.0
 [1m[92m    Checking[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
 [1m[92m    Checking[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
+[1m[92m    Checking[0m tg-index v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-index)
 [1m[92m    Checking[0m tg-stream v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-stream)
 [1m[92m    Checking[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
-[1m[92m    Checking[0m tg-index v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-index)
 [1m[92m    Checking[0m tg-server v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-server)
 [1m[92m    Checking[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
 [1m[92m    Checking[0m tg-sync v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync)
 [1m[92m    Checking[0m tg-backup v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-backup)
-[1m[92m    Checking[0m tg-pool v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-pool)
 [1m[92m    Checking[0m grammers-mtsender v0.8.0
+[1m[92m    Checking[0m tg-pool v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-pool)
 [1m[92m    Checking[0m grammers-client v0.8.0
 [1m[92m    Checking[0m tg-telegram v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.42s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.21s
 ```
 
 ## ci-logs-verify/check-linux.log
@@ -597,18 +509,18 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m grammers-session v0.8.0
 [1m[92m    Checking[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
 [1m[92m    Checking[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
-[1m[92m    Checking[0m tg-pool v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-pool)
+[1m[92m    Checking[0m tg-stream v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-stream)
 [1m[92m    Checking[0m tg-index v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-index)
 [1m[92m    Checking[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
-[1m[92m    Checking[0m tg-stream v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-stream)
 [1m[92m    Checking[0m tg-server v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-server)
 [1m[92m    Checking[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
 [1m[92m    Checking[0m tg-sync v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync)
 [1m[92m    Checking[0m tg-backup v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-backup)
 [1m[92m    Checking[0m grammers-mtsender v0.8.0
+[1m[92m    Checking[0m tg-pool v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-pool)
 [1m[92m    Checking[0m grammers-client v0.8.0
 [1m[92m    Checking[0m tg-telegram v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.49s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.27s
 ```
 
 ## ci-logs-verify/clippy.log
@@ -621,18 +533,18 @@ advisories [32mok[0m, bans [32mok[0m, licenses [32mok[0m, sources [32mok
 [1m[92m    Checking[0m grammers-mtsender v0.8.0
 [1m[92m    Checking[0m tg-chunk v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-chunk)
 [1m[92m    Checking[0m tg-core-keys v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-core-keys)
+[1m[92m    Checking[0m grammers-client v0.8.0
 [1m[92m    Checking[0m tg-backup v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-backup)
 [1m[92m    Checking[0m tg-stream v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-stream)
-[1m[92m    Checking[0m grammers-client v0.8.0
 [1m[92m    Checking[0m tg-index v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-index)
 [1m[92m    Checking[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
-[1m[92m    Checking[0m tg-sync v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync)
-[1m[92m    Checking[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
 [1m[92m    Checking[0m tg-server v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-server)
+[1m[92m    Checking[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
+[1m[92m    Checking[0m tg-sync v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-sync)
 [1m[92m    Checking[0m tg-telegram v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-telegram)
 [1m[92m    Checking[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
 [1m[92m    Checking[0m tg-pool v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-pool)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 3.20s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 2.68s
 ```
 
 ## ci-logs-verify/fmt.log
@@ -677,9 +589,9 @@ Wrote HTML report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/
 Wrote SARIF report to file:///home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/android/app/build/reports/lint-results-debug.sarif
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_13-1797230412601.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_13-1797230804023.json
 
-BUILD SUCCESSFUL in 37s
+BUILD SUCCESSFUL in 32s
 27 actionable tasks: 9 executed, 18 up-to-date
 ```
 
@@ -702,23 +614,23 @@ Starting a Gradle Daemon (subsequent builds will be faster)
 > Task :app:processDebugMainManifest
 > Task :app:processDebugManifest
 > Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:mergeDebugResources
 > Task :app:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :app:processDebugManifestForPackage
-> Task :app:mergeDebugResources
 > Task :app:processDebugResources
 > Task :app:compileDebugKotlin
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:compressDebugJavaRes
 > Task :app:bundleDebugClassesToCompileJar
 > Task :app:bundleDebugClassesToRuntimeJar
-> Task :app:compressDebugJavaRes
 > Task :app:compileDebugUnitTestKotlin
 > Task :app:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :app:compressDebugUnitTestJavaRes
 > Task :app:extractDebugUnitTestJavaRes
 > Task :app:testDebugUnitTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_12-1797230307977.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_12-1797230727402.json
 
-BUILD SUCCESSFUL in 1m 54s
+BUILD SUCCESSFUL in 1m 24s
 25 actionable tasks: 24 executed, 1 from cache
 ```
 
@@ -729,7 +641,7 @@ BUILD SUCCESSFUL in 1m 54s
 [1m[92m   Compiling[0m tg-store v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-store)
 [1m[92m   Compiling[0m tg-transfer v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-transfer)
 [1m[92m   Compiling[0m tg-ffi v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/tg-ffi)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.22s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 1.07s
 ```
 
 ## ci-logs-verify/lock.log
@@ -746,19 +658,19 @@ test tests::a_multipart_header_falls_back_to_200 ... ok
 test tests::a_range_spanning_chunks_sends_only_the_intersection ... ok
 test tests::a_range_inside_one_chunk_reads_the_whole_chunk ... ok
 test tests::a_suffix_longer_than_the_file_serves_everything ... ok
-test tests::a_zero_suffix_is_416 ... ok
-test tests::a_reversed_range_is_416 ... ok
 test tests::a_suffix_range_starts_at_size_minus_n ... ok
+test tests::a_reversed_range_is_416 ... ok
+test tests::a_zero_suffix_is_416 ... ok
 test tests::an_empty_file_is_200_without_a_header ... ok
-test tests::an_empty_range_request_yields_no_reads ... ok
 test tests::an_empty_file_is_416_with_a_header ... ok
-test tests::an_open_ended_range_runs_to_the_end ... ok
+test tests::an_empty_range_request_yields_no_reads ... ok
 test tests::an_unsatisfiable_range_is_416 ... ok
-test tests::reads_are_ordered_and_non_overlapping ... ok
-test tests::no_header_serves_the_whole_file ... ok
+test tests::an_open_ended_range_runs_to_the_end ... ok
 test tests::reads_cover_exactly_the_requested_range ... ok
-test tests::reads_stay_inside_one_part ... ok
+test tests::no_header_serves_the_whole_file ... ok
+test tests::reads_are_ordered_and_non_overlapping ... ok
 test tests::the_last_part_is_addressable ... ok
+test tests::reads_stay_inside_one_part ... ok
 
 test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 
@@ -766,58 +678,58 @@ test result: ok. 18 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 33 tests
 test drain::tests::an_empty_outbox_is_idle ... ok
-test drain::tests::a_sink_closure_is_an_op_sink ... ok
 test drain::tests::a_confirmed_operation_is_dropped_in_order ... ok
+test drain::tests::a_sink_closure_is_an_op_sink ... ok
 test drain::tests::a_failure_is_recorded_and_deferred ... ok
 test drain::tests::max_steps_bounds_one_pass ... ok
 test outbox::tests::actions_map_to_the_spec_order ... ok
 test outbox::tests::a_conflict_is_not_queued ... ok
 test drain::tests::next_due_reports_the_earliest_deadline ... ok
+test outbox::tests::a_plan_is_queued_in_execution_order ... ok
 test tests::an_allowed_number_of_deletions_passes ... ok
-test tests::a_mass_delete_is_refused ... ok
 test tests::both_changed_is_a_conflict_and_asks ... ok
 test tests::folders_are_created_before_their_files ... ok
 test tests::identical_sides_are_synced ... ok
 test tests::local_change_is_uploaded ... ok
 test tests::local_delete_removes_the_remote_file ... ok
+test tests::a_mass_delete_is_refused ... ok
 test tests::new_local_file_is_uploaded ... ok
 test tests::new_remote_file_is_downloaded ... ok
+test tests::unknown_paths_are_ignored ... ok
 test tests::remote_change_is_downloaded ... ok
 test tests::remote_delete_removes_the_local_file ... ok
-test tests::unknown_paths_are_ignored ... ok
 test tests::uploads_run_before_downloads ... ok
-test upload::tests::a_fully_confirmed_file_has_no_next_part ... ok
-test outbox::tests::a_plan_is_queued_in_execution_order ... ok
-test upload::tests::a_range_past_the_end_is_a_short_read ... ok
 test outbox::tests::re_planning_an_unchanged_tree_does_not_duplicate ... ok
+test upload::tests::a_fully_confirmed_file_has_no_next_part ... ok
+test upload::tests::a_range_past_the_end_is_a_short_read ... ok
 test upload::tests::a_source_that_ends_early_is_reported ... ok
 test upload::tests::an_empty_drive_path_has_no_caption ... ok
 test upload::tests::an_empty_part_seals_to_a_header_only_envelope ... ok
 test upload::tests::the_next_part_ignores_input_order ... ok
 test upload::tests::the_next_part_is_the_lowest_unconfirmed_index ... ok
-test upload::tests::a_byte_range_is_sealed_from_the_middle_of_the_file ... ok
 test upload::tests::a_part_is_sealed_and_described_by_its_plaintext ... ok
+test upload::tests::a_byte_range_is_sealed_from_the_middle_of_the_file ... ok
 test upload::tests::a_sealed_part_is_readable_one_chunk_at_a_time ... ok
 
-test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.65s
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.89s
 
 [1m[92m     Running[0m unittests src/lib.rs (target/debug/build/tg-telegram/35302571432053b5/out/tg_telegram-35302571432053b5)
 
 running 16 tests
 test tests::a_bad_phone_is_rejected ... ok
 test tests::a_flood_wait_overrides_the_backoff ... ok
-test tests::failed_is_reachable_from_any_active_state ... ok
 test tests::a_failed_flow_can_restart_but_authorized_cannot_advance ... ok
+test tests::failed_is_reachable_from_any_active_state ... ok
 test tests::giving_up_only_on_a_flood_wait_past_the_cap ... ok
 test tests::illegal_transitions_are_rejected ... ok
+test tests::parses_flood_wait_names ... ok
+test tests::jitter_is_clamped_and_scales_with_randomness ... ok
 test tests::login_can_skip_the_password ... ok
 test tests::non_flood_failures_back_off_exponentially ... ok
+test transport::tests::a_channel_message_keeps_the_join_key_and_the_caption ... ok
 test tests::phone_validation ... ok
-test tests::jitter_is_clamped_and_scales_with_randomness ... ok
-test tests::parses_flood_wait_names ... ok
 test tests::the_delay_is_capped ... ok
 test tests::the_happy_login_path ... ok
-test transport::tests::a_channel_message_keeps_the_join_key_and_the_caption ... ok
 test transport::tests::an_io_failure_is_labeled ... ok
 test transport::tests::an_rpc_failure_is_reported_with_its_message ... ok
 
@@ -827,23 +739,23 @@ test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fin
 
 running 21 tests
 test tests::a_complete_transfer_has_no_steps ... ok
-test tests::done_bytes_counts_a_partial_part_exactly ... ok
 test tests::chunk_counts_include_an_empty_part ... ok
 test tests::a_new_transfer_starts_queued_with_one_counter_per_part ... ok
+test tests::done_bytes_counts_a_partial_part_exactly ... ok
 test tests::done_bytes_never_exceeds_the_total ... ok
+test tests::of_kind_filters ... ok
 test tests::push_rejects_duplicates_and_empty_names ... ok
 test tests::queue_enforces_the_upload_limit ... ok
-test tests::record_chunk_counts_progress ... ok
-test tests::releasing_a_slot_lets_the_next_transfer_start ... ok
 test tests::remaining_steps_are_in_order ... ok
-test tests::of_kind_filters ... ok
-test tests::record_chunk_saturates_instead_of_overflowing ... ok
+test tests::record_chunk_counts_progress ... ok
 test tests::remaining_steps_match_the_chunk_crate_geometry ... ok
+test tests::record_chunk_saturates_instead_of_overflowing ... ok
+test tests::releasing_a_slot_lets_the_next_transfer_start ... ok
 test tests::remaining_steps_skip_confirmed_chunks ... ok
-test tests::state_machine_allows_the_happy_path ... ok
-test tests::state_machine_rejects_illegal_moves ... ok
 test tests::remove_only_takes_terminal_transfers ... ok
+test tests::state_machine_rejects_illegal_moves ... ok
 test tests::set_state_rejects_unknown_ids_and_illegal_moves ... ok
+test tests::state_machine_allows_the_happy_path ... ok
 test tests::terminal_and_slot_predicates ... ok
 test tests::upload_and_download_limits_are_independent ... ok
 test tests::steps_span_parts_in_order ... ok
@@ -885,7 +797,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 running 1 test
 test crates/tg-crypto/src/lib.rs - Sealer (line 201) ... ok
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
 
 [1m[92m   Doc-tests[0m tg_ffi
 
@@ -946,7 +858,7 @@ test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 ## ci-logs-verify/uniffi.log
 ```
 [1m[92m   Compiling[0m uniffi-bindgen v0.1.0 (/home/runner/work/2RustTDSikikAAAA/2RustTDSikikAAAA/crates/uniffi-bindgen)
-[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.39s
+[1m[92m    Finished[0m `dev` profile [unoptimized + debuginfo] target(s) in 0.36s
 [1m[92m     Running[0m `target/debug/uniffi-bindgen generate target/debug/libtg_ffi.so --language kotlin --out-dir android/app/build/generated/uniffi/kotlin`
 Code generation complete, formatting with ktlint (use --no-format to disable)
 Warning: Unable to auto-format tg_ffi.kt using ktlint: Os { code: 2, kind: NotFound, message: "No such file or directory" }
