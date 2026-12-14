@@ -472,8 +472,10 @@ jobs:
     # Always runs on push, including when a build job failed, so the logs of the
     # failing job reach the branch even if that job never uploaded them. Manual
     # dispatch records the same report, which is how the main-only jobs
-    # (android-release) can be inspected from a working branch.
-    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # (android-release) can be inspected from a working branch. Same-repository
+    # pull requests record it too, so a failing PR check leaves its log on the
+    # branch instead of only in a runner artifact that cannot be downloaded.
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     permissions:
       contents: write
     steps:
@@ -557,10 +559,15 @@ jobs:
             exit 0
           fi
           git commit -m "ci: report ${{ github.run_id }} [skip ci]"
+          # A pull_request run checks out refs/pull/<n>/merge, so the report has
+          # to be pushed to the PR's source branch explicitly. Push, dispatch
+          # and working-branch runs have no head ref and use their own branch.
+          target="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           ok=0
           for _ in 1 2 3; do
-            if git push; then ok=1; break; fi
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            if git push origin "HEAD:refs/heads/$target"; then ok=1; break; fi
+            git pull --rebase --autostash origin "$target" || true
+            sleep 5
           done
           [ "$ok" = 1 ]
       - name: Step summary
