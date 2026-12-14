@@ -1863,6 +1863,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "tg-backup"
+version = "0.1.0"
+dependencies = [
+ "tg-core-keys",
+ "thiserror",
+ "zeroize",
+]
+
+[[package]]
 name = "tg-chunk"
 version = "0.1.0"
 dependencies = [
