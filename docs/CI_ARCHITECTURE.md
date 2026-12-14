@@ -7,7 +7,7 @@ third-party action is pinned to a full commit SHA.
 
 | File | Trigger | Jobs |
 | --- | --- | --- |
-| `ci.yml` | push to `main`/`dev`/`agent/**`/`arena/**`, PR to `main`, manual | `changes`, `verify`, `rust-supply-chain`, `android-debug`, `android-release`, `apk-verify`, `report` |
+| `ci.yml` | push to `main`/`dev`, PR to `main`, manual | `changes`, `verify`, `rust-supply-chain`, `android-debug`, `android-release`, `apk-verify`, `report` |
 | `bootstrap-locks.yml` | push touching manifests, manual | `locks` (commits `Cargo.lock`, Gradle wrapper, verification metadata) |
 | `ref-inventory.yml` | manual | shallow-clones reference repos on the runner, uploads metadata only |
 | `code-audit.yml` | manual | runs the audit tool package, uploads summary |
@@ -36,15 +36,21 @@ third-party action is pinned to a full commit SHA.
   `zipalign -c -P 16 -v 4` and `apksigner verify`, reports size, scans for
   obvious secrets.
 - **report** — concatenates job log tails into `reports/<run_id>.md`, uploads
-  it, and commits it to the session branch (push events only).
+  it, and commits it to the session branch (push and manual-dispatch events).
 
 ## Efficiency rules
 
 - `concurrency` cancels superseded runs; every job has `timeout-minutes`.
-- `ci.yml` keys its group on `github.head_ref || github.ref_name`, so a push to
-  a branch and the `pull_request` run it triggers share one group and the newer
-  run cancels the older. The other workflows key on `github.workflow` +
-  `github.ref`.
+- `ci.yml` runs on push to the main branches (`main`, `dev`) and on PRs to
+  `main`, so a branch push and its PR run can never both start. Its group is
+  `ci-${{ github.workflow }}-${{ github.ref }}`; for a PR `github.ref` is
+  `refs/pull/<number>/merge`, stable across pushes, so a new commit cancels the
+  run it supersedes. The other workflows key on `github.workflow` +
+  `github.ref` too.
+- `bootstrap-locks.yml` keeps its own push filter (`main`, `dev`, `agent/**`,
+  `arena/**`) because it has no `pull_request` trigger and therefore cannot
+  produce a duplicate run; it is what keeps `Cargo.lock` and the Gradle
+  verification metadata current on the working branches.
 - `Swatinem/rust-cache@v2` warms `~/.cargo` and `target/` in every job that
   builds Rust; `gradle/actions/setup-gradle` (inside `android-toolchain`) owns
   the Gradle cache. `bootstrap-locks` disables the Gradle cache on purpose so
