@@ -1,0 +1,19 @@
+[package]
+name = "tg-telegram"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+grammers-client = "=0.8.0"
+grammers-mtsender = "=0.8.0"
+grammers-session = "=0.8.0"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["rt", "macros"] }
+
+[dev-dependencies]

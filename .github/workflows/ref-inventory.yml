@@ -10,6 +10,10 @@ on:
           tgdrive/teldrive,Mahmud0808/TeleDrive,daveragos/telegrive,
           AKS-Labs/CloudGallery,caamer20/Telegram-Drive
 
+concurrency:
+  group: ref-inventory-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 

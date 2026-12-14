@@ -439,15 +439,16 @@ impl Queue {
             .iter()
             .position(|t| t.id == id)
             .ok_or(TransferError::NotFound(id))?;
-        let transfer = self.transfers.remove(position);
-        if transfer.state.holds_slot() {
+        // Check before removing: a failed remove must leave the queue intact.
+        let state = self.transfers[position].state;
+        if state.holds_slot() {
             return Err(TransferError::InvalidState {
                 id,
-                from: transfer.state,
+                from: state,
                 to: State::Cancelled,
             });
         }
-        Ok(transfer)
+        Ok(self.transfers.remove(position))
     }
 }
 
@@ -710,7 +711,7 @@ mod tests {
             queue.get(TransferId(1)).unwrap().progress[0].chunks_done,
             10
         );
-        assert_eq!(queue.is_complete(TransferId(1), &manifest).unwrap(), true);
+        assert!(queue.is_complete(TransferId(1), &manifest).unwrap());
     }
 
     #[test]

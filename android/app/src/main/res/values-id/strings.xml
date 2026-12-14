@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">TG Cloud</string>
+    <string name="drive_title">Drive</string>
+    <string name="action_refresh">Muat ulang</string>
+    <string name="action_upload">Unggah</string>
+    <string name="empty_title">Belum ada berkas</string>
+    <string name="empty_body">Tambahkan berkas lokal untuk diunggah ke kanal Telegram Anda.</string>
+    <string name="sync_synced">Tersinkron</string>
+    <string name="sync_pending">Tertunda</string>
+    <string name="sync_error">Kesalahan sinkronisasi</string>
+    <string name="parts_count">%1$d bagian</string>
+    <string name="file_details">%1$s · %2$s · %3$s</string>
+    <string name="bridge_version">%1$s %2$s</string>
+    <string name="pending_count">%1$d antrean</string>
+    <string name="load_error">Tidak dapat memuat drive.</string>
+    <string name="sync_channel_name">Sinkronisasi</string>
+    <string name="sync_notification_title">Sinkronisasi TG Cloud</string>
+    <string name="sync_notification_body">Menunggu antrean dikosongkan.</string>
+    <string name="sync_notification_progress">%1$d dikonfirmasi</string>
+    <string name="sync_notification_failed">%1$d menunggu coba lagi</string>
+</resources>

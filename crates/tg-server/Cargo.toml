@@ -1,0 +1,24 @@
+[package]
+name = "tg-server"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Loopback HTTP streaming server for local playback"
+
+[lints]
+workspace = true
+
+[dependencies]
+axum = "0.8.9"
+tg-chunk = { path = "../tg-chunk", version = "0.1.0" }
+tg-crypto = { path = "../tg-crypto", version = "0.1.0" }
+tg-stream = { path = "../tg-stream", version = "0.1.0" }
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["net", "rt", "sync"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+
+[dev-dependencies]
+tokio = { version = "1.54.2", features = ["io-util", "macros", "net", "rt-multi-thread"] }
+tower = { version = "0.5", features = ["util"] }

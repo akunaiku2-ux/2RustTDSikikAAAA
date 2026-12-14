@@ -1,0 +1,16 @@
+[package]
+name = "tg-backup"
+version = "0.1.0"
+edition = "2021"
+license.workspace = true
+repository.workspace = true
+publish = false
+description = "Passphrase-sealed master-key backup (spec §7)"
+
+[lints]
+workspace = true
+
+[dependencies]
+tg-core-keys = { path = "../tg-core-keys", version = "0.1.0" }
+thiserror = "2.0.21"
+zeroize = "1.9.2"

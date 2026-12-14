@@ -35,6 +35,7 @@ CREATE TABLE outbox (
   id            INTEGER PRIMARY KEY AUTOINCREMENT,
   pair_id       INTEGER NOT NULL,
   relative_path TEXT    NOT NULL,
+  payload       TEXT,                -- rename: old path; upload: local file
   operation     TEXT    NOT NULL,    -- 'upload' | 'delete' | 'rename' | 'mkdir'
   attempts      INTEGER NOT NULL DEFAULT 0,
   last_error    TEXT,
@@ -42,6 +43,23 @@ CREATE TABLE outbox (
   not_before    INTEGER              -- flood/rate-limit deadline (unix ms)
 );
 ```
+
+### 2.1 Caption protocol
+
+A channel part is joined to an index row by Telegram **message id**. The only
+place the rest of the facts can travel is the message caption:
+
+```text
+TGCLD1|<path>|<part_index>|<size>|<sha256>
+```
+
+- The fields are read from the right, so a path may contain `|`.
+- `part_index` is zero-based; `size` is the plaintext part size; `sha256` is
+  64 hex characters of the plaintext part.
+- A caption that does not start with `TGCLD1` belongs to another app and is
+  skipped. A `TGCLD1` caption that is malformed is an error, because silently
+  dropping it would hide a part the index still points at.
+- Implemented by `tg_index::{format_caption, parse_caption, scan_messages}`.
 
 ## 3. Status machine
 
@@ -84,11 +102,58 @@ One pass over the union of index rows and channel messages:
 4. Emit an ordered operation list: create folders before files, uploads before
    renames, deletes last.
 
+`tg_sync::outbox::queue_plan` writes that list into the store outbox. A
+`Download` and a `Resolve` are not queued: a download is a local-side pull with
+nothing to confirm, and a conflict waits for the user. Re-planning an unchanged
+tree appends nothing, because an operation still pending for the same path is
+skipped; a completed operation is gone from the outbox, so it can be queued
+again. The store drains same-second entries in the same order
+(`OutboxOp::rank`).
+
 ## 5. Conflict policy
 
 Default is **keep both**: the local file is uploaded under a new name and the
 remote file is kept. The user may instead choose "keep local" or "keep remote".
 No automatic silent overwrite.
+
+### 5.1 Repair
+
+A reconciliation report turns into at most two store writes, and never a delete:
+
+- a part the index points at that a **complete** scan did not see has its
+  message id cleared, so it is planned again. A partial scan cannot prove the
+  message is gone, so it defers instead;
+- a file with a size/digest mismatch, or a structural problem (declared vs
+  actual part count, part sizes not summing to the file size, a wrong part
+  count, a negative value, a malformed digest) is marked `Error` so the UI
+  stops presenting it as synced.
+
+Implemented by `tg_index::repair` with `ScanScope`.
+
+### 5.3 Upload preparation
+
+`tg_sync::upload::prepare_part` turns one plaintext part into the two things a
+send needs: an envelope file on disk and the caption. It reads in
+`MTPROTO_CHUNK_SIZE` windows and hashes as it goes, so the resident plaintext is
+bounded by the envelope chunk size; the caption carries the plaintext part size
+and SHA-256, which is what the index stores and what a later scan compares
+against. A source that ends before the declared part length is an error, and the
+partial envelope is removed.
+
+### 5.2 Drain
+
+`tg_sync::drain::drain_once` walks the outbox in execution order and hands each
+due entry to an `OpSink`, which is where the transport lives:
+
+- a confirmed entry is dropped (`outbox_done`);
+- a failure is recorded (`outbox_mark_failed`) with the reason in `last_error`
+  and a new `not_before`; the row stays queued;
+- `DrainOptions::max_steps` bounds one pass, so a caller can yield;
+- `tg_sync::drain::next_due` returns the earliest future deadline so a worker
+  can sleep instead of polling.
+
+The sink sees the whole `OutboxEntry`, including the payload (an upload's local
+file), so it never has to re-read the queue.
 
 ## 6. Offline behaviour
 
@@ -99,6 +164,9 @@ No automatic silent overwrite.
 
 ## 7. Flood and rate limits
 
+- The transport is `tg_telegram::transport` over `grammers-client`: it performs
+  one RPC and reports the error, while the retry decision stays in the pure
+  policy above (`parse_flood_wait`, `FloodPolicy`).
 - Every Telegram RPC goes through a retry policy that sleeps on `FLOOD_WAIT_x`
   using the parsed `x` seconds, clamped to 1..3600, plus 10–20 % jitter.
 - `PEER_FLOOD` stops the outbox for the account; it is not retried per item.

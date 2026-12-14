@@ -1,4 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">TG Cloud</string>
+    <string name="drive_title">Drive</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_upload">Upload</string>
+    <string name="empty_title">No files yet</string>
+    <string name="empty_body">Add a local file to upload it to your Telegram channel.</string>
+    <string name="sync_synced">Synced</string>
+    <string name="sync_pending">Pending</string>
+    <string name="sync_error">Sync error</string>
+    <string name="parts_count">%1$d parts</string>
+    <string name="file_details">%1$s · %2$s · %3$s</string>
+    <string name="bridge_version">%1$s %2$s</string>
+    <string name="pending_count">%1$d queued</string>
+    <string name="load_error">Could not load the drive.</string>
+    <string name="sync_channel_name">Sync</string>
+    <string name="sync_notification_title">TG Cloud sync</string>
+    <string name="sync_notification_body">Waiting for the queue to drain.</string>
+    <string name="sync_notification_progress">%1$d confirmed</string>
+    <string name="sync_notification_failed">%1$d waiting to retry</string>
 </resources>

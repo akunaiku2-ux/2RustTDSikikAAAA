@@ -2,20 +2,27 @@ name: ci
 
 on:
   push:
-    branches: [main, dev, "agent/**", "arena/**"]
+    # Main branches only. Feature/agent branches are built by the `pull_request`
+    # run below, so a branch push and its PR run can never both start.
+    branches: [main, dev]
     paths:
       - "crates/**"
       - "android/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - "deny.toml"
+      - "vendor/**"
       - ".github/**"
   pull_request:
     branches: [main]
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Keyed on the workflow and the ref. For a pull request `github.ref` is
+  # `refs/pull/<number>/merge`, which is stable across pushes to that PR, so a
+  # new commit cancels the run it supersedes instead of leaving two builds of
+  # the same PR running. A push to `main` shares one group the same way.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -46,11 +53,13 @@ jobs:
               - "crates/**"
               - "Cargo.toml"
               - "Cargo.lock"
+              - "vendor/**"
               - ".github/actions/**"
             rust:
               - "crates/**"
               - "Cargo.toml"
               - "Cargo.lock"
+              - "vendor/**"
 
   verify:
     name: verify (rust + kotlin jvm)
@@ -64,6 +73,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - name: Prepare log dir
         run: mkdir -p "$CI_LOG_DIR"
       - name: Ensure lockfile
@@ -73,7 +84,11 @@ jobs:
         # new crate/dependency before that workflow has run.
         run: |
           test -f Cargo.lock || cargo generate-lockfile
-          cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+          {
+            cargo update --workspace --locked
+          } > "$GITHUB_WORKSPACE/ci-logs/lock.log" 2>&1 || {
+            cargo update --workspace >> "$GITHUB_WORKSPACE/ci-logs/lock.log" 2>&1
+          }
       - name: Gradle retry helper
         # A fresh runner downloads the plugin marker and every dependency on each
         # run; a brief network hiccup then fails the whole job. Retry the
@@ -83,8 +98,16 @@ jobs:
           #!/usr/bin/env bash
           set -o pipefail
           log="$1"; shift
-          for attempt in 1 2 3; do
-            if "$@" 2>&1 | tee "$log"; then
+          for attempt in 1 2 3 4 5; do
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -93,6 +116,21 @@ jobs:
           exit 1
           EOF
           chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
+      - name: Cross C toolchain (aarch64 linux)
+        # libsqlite3-sys compiles the SQLite amalgamation for every target, so
+        # the `aarch64-unknown-linux-gnu` check needs a real cross compiler.
+        run: |
+          set -euo pipefail
+          if [ ! -x /usr/bin/aarch64-linux-gnu-gcc ]; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends \
+              gcc-aarch64-linux-gnu libc6-dev-arm64-cross
+          fi
+          {
+            echo "CC_aarch64_unknown_linux_gnu=/usr/bin/aarch64-linux-gnu-gcc"
+            echo "AR_aarch64_unknown_linux_gnu=/usr/bin/aarch64-linux-gnu-ar"
+          } >> "$GITHUB_ENV"
+
       - name: Format
         run: |
           set -o pipefail
@@ -179,8 +217,16 @@ jobs:
           #!/usr/bin/env bash
           set -o pipefail
           log="$1"; shift
-          for attempt in 1 2 3; do
-            if "$@" 2>&1 | tee "$log"; then
+          for attempt in 1 2 3 4 5; do
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -212,7 +258,10 @@ jobs:
   android-debug:
     name: android-debug (arm64-v8a)
     needs: changes
-    if: needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch'
+    # Debug APK on pull requests and on every working branch. A push to main
+    # builds the release APK instead (android-release below), so main never
+    # pays for two full builds.
+    if: (needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -221,6 +270,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
       - name: Prepare log dir
         run: mkdir -p "$GITHUB_WORKSPACE/ci-logs"
       - name: Ensure lockfile
@@ -240,8 +291,16 @@ jobs:
           #!/usr/bin/env bash
           set -o pipefail
           log="$1"; shift
-          for attempt in 1 2 3; do
-            if "$@" 2>&1 | tee "$log"; then
+          for attempt in 1 2 3 4 5; do
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
               exit 0
             fi
             echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
@@ -290,10 +349,87 @@ jobs:
           path: ci-logs/
           if-no-files-found: warn
 
+  android-release:
+    name: android-release (arm64-v8a)
+    needs: changes
+    # The release APK is the artifact that ships: R8, resource shrinking and the
+    # release manifest are only exercised by this job, never by the debug
+    # build. Push to main and manual dispatch only.
+    if: (needs.changes.outputs.android == 'true' || github.event_name == 'workflow_dispatch') && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/android-toolchain
+      - name: Rust cache
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2
+      - name: Prepare log dir
+        run: mkdir -p "$GITHUB_WORKSPACE/ci-logs"
+      - name: Ensure lockfile
+        run: |
+          test -f Cargo.lock || cargo generate-lockfile
+          cargo update --workspace --locked >/dev/null 2>&1 || cargo update --workspace
+      - name: Gradle retry helper
+        run: |
+          cat > "$GITHUB_WORKSPACE/ci-gradle.sh" <<'EOF'
+          #!/usr/bin/env bash
+          set -o pipefail
+          log="$1"; shift
+          for attempt in 1 2 3 4 5; do
+            # A transient "plugin not found" / "could not resolve" is cached by
+            # Gradle as a missing entry for 24h, so a plain retry fails again in
+            # a couple of seconds. From the second attempt on, force
+            # re-resolution so the retry can actually recover.
+            refresh=""
+            if [ "$attempt" -gt 1 ]; then
+              refresh="--refresh-dependencies"
+            fi
+            if "$@" $refresh 2>&1 | tee "$log"; then
+              exit 0
+            fi
+            echo "gradle attempt ${attempt} failed; retrying in 20s" >&2
+            sleep 20
+          done
+          exit 1
+          EOF
+          chmod +x "$GITHUB_WORKSPACE/ci-gradle.sh"
+      - name: Build rust cdylib
+        run: |
+          set -o pipefail
+          cargo ndk -t arm64-v8a -o android/app/src/main/jniLibs build -p tg-ffi 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/cargo-ndk.log"
+      - name: Generate Kotlin bindings
+        run: |
+          set -o pipefail
+          cargo run -p uniffi-bindgen -- generate \
+            target/aarch64-linux-android/debug/libtg_ffi.so \
+            --language kotlin \
+            --out-dir android/app/build/generated/uniffi/kotlin 2>&1 | tee "$GITHUB_WORKSPACE/ci-logs/uniffi.log"
+      - name: Assemble release APK
+        run: |
+          set -o pipefail
+          bash "$GITHUB_WORKSPACE/ci-gradle.sh" "$GITHUB_WORKSPACE/ci-logs/assemble.log" gradle :app:assembleRelease
+        working-directory: android
+      - name: Upload APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: apk-release
+          path: android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+      - name: Upload job log
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: ci-logs-android-release
+          path: ci-logs/
+          if-no-files-found: warn
+
   apk-verify:
     name: apk-verify
-    needs: android-debug
-    if: needs.android-debug.result == 'success'
+    needs: [android-debug, android-release]
+    if: always() && (needs.android-debug.result == 'success' || needs.android-release.result == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -304,8 +440,10 @@ jobs:
       - name: Download APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
         with:
-          name: apk-debug
+          pattern: apk-*
           path: apk
+          merge-multiple: false
+          if-no-files-found: warn
       - uses: ./.github/actions/android-toolchain
       - name: Verify APK
         run: |
@@ -313,6 +451,7 @@ jobs:
           mkdir -p ci-logs
           {
             echo "## APK verification"
+            find apk -name '*.apk' -print
             APK="$(find apk -name '*.apk' | head -n1)"
             echo "apk: $APK"
             echo
@@ -325,6 +464,14 @@ jobs:
             echo
             echo "### Size"
             ls -l "$APK"
+            echo
+            echo "### Size budget"
+            # docs/PERFORMANCE.md budgets the debug APK at < 25 MiB; the release
+            # APK is minified and must come in well under it too.
+            BYTES="$(stat -c%s "$APK")"
+            BUDGET=$((25 * 1024 * 1024))
+            echo "bytes: $BYTES (budget $BUDGET)"
+            test "$BYTES" -lt "$BUDGET"
             echo
             echo "### zipalign"
             BT="$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -n1)"
@@ -353,10 +500,14 @@ jobs:
     name: report
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    needs: [verify, rust-supply-chain, android-debug, apk-verify]
+    needs: [verify, rust-supply-chain, android-debug, android-release, apk-verify]
     # Always runs on push, including when a build job failed, so the logs of the
-    # failing job reach the branch even if that job never uploaded them.
-    if: always() && github.event_name == 'push'
+    # failing job reach the branch even if that job never uploaded them. Manual
+    # dispatch records the same report, which is how the main-only jobs
+    # (android-release) can be inspected from a working branch. Same-repository
+    # pull requests record it too, so a failing PR check leaves its log on the
+    # branch instead of only in a runner artifact that cannot be downloaded.
+    if: always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     permissions:
       contents: write
     steps:
@@ -384,6 +535,7 @@ jobs:
             echo "- verify: ${{ needs.verify.result }}"
             echo "- rust-supply-chain: ${{ needs.rust-supply-chain.result }}"
             echo "- android-debug: ${{ needs.android-debug.result }}"
+            echo "- android-release: ${{ needs.android-release.result }}"
             echo "- apk-verify: ${{ needs.apk-verify.result }}"
             echo
             echo "## Failing steps"
@@ -391,6 +543,12 @@ jobs:
             gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}/jobs" \
               --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled") |
                      "## \(.name)", ([.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled") | "  - \(.name)"] | .[])' || true
+            echo '```'
+            echo
+            echo "## Test result lines"
+            echo '```'
+            find ci-logs -name 'test.log' -type f \
+              -exec grep -H -E 'Running unittests|test result:' {} \; || true
             echo '```'
             echo
             while IFS= read -r log; do
@@ -433,10 +591,15 @@ jobs:
             exit 0
           fi
           git commit -m "ci: report ${{ github.run_id }} [skip ci]"
+          # A pull_request run checks out refs/pull/<n>/merge, so the report has
+          # to be pushed to the PR's source branch explicitly. Push, dispatch
+          # and working-branch runs have no head ref and use their own branch.
+          target="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
           ok=0
           for _ in 1 2 3; do
-            if git push; then ok=1; break; fi
-            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            if git push origin "HEAD:refs/heads/$target"; then ok=1; break; fi
+            git pull --rebase --autostash origin "$target" || true
+            sleep 5
           done
           [ "$ok" = 1 ]
       - name: Step summary
