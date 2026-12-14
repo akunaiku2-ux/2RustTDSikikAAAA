@@ -214,8 +214,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
 
 **F7: integration pieces DONE (grammers transport in; device run pending).**
 
-- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49216075945
-- Run ID: `49216075945`, commit `3e17ae44a98bac5feeedd7302e176acae44a4713`
+- Actions run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49217084165
+- Run ID: `49217084165`, commit `ceb12cab00776c79fe572ec939019edc40fb32e7`
 - Conclusion: `success` (all five jobs)
 - `tg-store` grew the **outbox** (`docs/SYNC_SPEC.md` §2/§6): `outbox` table,
   `OutboxOp` (upload/delete/rename/mkdir), `push_outbox`, `outbox`,
@@ -287,6 +287,8 @@ All four F2 spikes are now implemented and green. F2 is complete.
   Telegram transport behind the app's FFI yet, so the service resolves to
   `SyncController.None` and stops at once — the loop, the scheduling and the
   trigger (started when an upload is queued) are the delivered part.
+- The app asks for `POST_NOTIFICATIONS` on Android 13+; without the grant the
+  sync service's foreground notification is suppressed.
 - §7 backup is now a crate: `tg-backup` owns the
   `tgcloud-backup-<timestamp>.tgclouddb` name protocol (so the app can find its
   own backup among every other document in the channel) and the read/write

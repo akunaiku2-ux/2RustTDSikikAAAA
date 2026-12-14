@@ -16,9 +16,9 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 
 ## Latest green run
 
-- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49216075945
-- Run ID: `49216075945`
-- Commit: `3e17ae44a98bac5feeedd7302e176acae44a4713`
+- Run: https://github.com/akunaiku2-ux/2RustTDSikikAAAA/actions/runs/49217084165
+- Run ID: `49217084165`
+- Commit: `ceb12cab00776c79fe572ec939019edc40fb32e7`
 - Conclusion: `success` (verify, rust-supply-chain, android-debug, apk-verify, report)
 
 ## Rust results
@@ -42,11 +42,11 @@ Everything runs in GitHub Actions; the sandbox has no Rust, JDK or Android SDK.
 | `uniffi-bindgen` | 0 | ok | — |
 | **total** | **307** | | |
 
-Run `49216075945`, commit `3e17ae44a98bac5feeedd7302e176acae44a4713`. Log:
-`reports/49216075945.md`. One doctest (`Sealer`) also passes.
+Run `49217084165`, commit `ceb12cab00776c79fe572ec939019edc40fb32e7`. Log:
+`reports/49217084165.md`. One doctest (`Sealer`) also passes.
 
-Prior green run `49161915170`, commit
-`cedf9438b0c7dc5884a2cceaeca9f00b745e1d16`: **294** Rust tests; Kotlin JVM 34.
+Prior green run `49216075945`, commit
+`3e17ae44a98bac5feeedd7302e176acae44a4713`: **307** Rust tests; Kotlin JVM 34.
 
 ## Kotlin results
 
